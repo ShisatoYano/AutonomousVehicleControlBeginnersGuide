@@ -15,7 +15,7 @@ Optimal control for path tracking in Python: LQR, model predictive control (MPC)
 
 ## The system so far
 
-The geometric controller of [Chapter 4](/doc/path_tracking/index.md) is swapped for an optimal controller, and the two are compared on the same course.
+The geometric controller of [Chapter 4](/doc/path_tracking/index.md) is planned to be swapped for an optimal controller, and the two compared on the same course.
 
 Shown today by `mpc_path_tracking`.
 
