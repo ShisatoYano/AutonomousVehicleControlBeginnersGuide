@@ -6,13 +6,15 @@ name: PR_Evidence
 # assigned to its author (see "Claim an issue before you start" in HOWTOCONTRIBUTE.md).
 # pull_request_target runs without the approval that first-time contributors' PRs need.
 # It is safe only because this job never checks out or runs the PR's code: keep it that way.
+# On failure it tells the author why in one PR comment, updated on each run, so it needs
+# pull-requests: write.
 on:
   pull_request_target:
     types: [opened, edited, synchronize, reopened, labeled, unlabeled]
 
 permissions:
   contents: read
-  pull-requests: read
+  pull-requests: write
   issues: read
 
 jobs:
@@ -74,7 +76,9 @@ jobs:
                     "This PR changes code under src/, so add images or GIFs under \"Images\" "
                     "(drag and drop them into the description): the demo GIF of a new simulation or algorithm, "
                     "or for a change to existing code, the last frame of one or two simulations that use it, "
-                    "before and after your change."
+                    "before and after your change. If your change doesn't change what the simulations do "
+                    "(for example, it only adds a return value), say so in the description and the maintainer "
+                    "will add the \"no images needed\" label."
                 )
 
         # Assigning the author doesn't run this check again, so the message asks for an edit
@@ -116,6 +120,40 @@ jobs:
                         "After you are assigned, edit the description to run this check again. See "
                         f"https://github.com/{os.environ['GH_REPO']}/blob/main/HOWTOCONTRIBUTE.md#claim-an-issue-before-you-start"
                     )
+
+        def run_gh(*args):
+            result = subprocess.run(["gh", "api", *args], capture_output=True, text=True)
+            if result.returncode != 0:
+                # A failed comment must not change the result of the check
+                print("::warning::Couldn't update the PR comment: " + " ".join(result.stderr.split()))
+            return result
+
+        # Only fixed text, issue numbers and the author's login go into the comment, never the PR body
+        marker = "<!-- pr-evidence -->"
+        repo, number = os.environ["GH_REPO"], os.environ["PR_NUMBER"]
+        if errors:
+            howto = f"https://github.com/{repo}/blob/main/HOWTOCONTRIBUTE.md"
+            text = (f"{marker}\n**The PR_Evidence check found something to fix:**\n\n"
+                    + "".join(f"- {e}\n" for e in errors)
+                    + f"\nSee Step 4 of [HOWTOCONTRIBUTE.md]({howto}). Editing the description runs this check again.\n")
+        else:
+            text = f"{marker}\n✅ The PR_Evidence check passed.\n"
+        listed = run_gh("--paginate", f"repos/{repo}/issues/{number}/comments", "--jq",
+                        f'.[] | select(.user.login == "github-actions[bot]" and (.body | contains("{marker}")))'
+                        " | {id, body}")
+        if listed.returncode == 0:
+            existing = [json.loads(line) for line in listed.stdout.splitlines() if line.strip()]
+            # One comment is reused so that each push doesn't add another one
+            if existing and existing[0]["body"].strip() != text.strip():
+                endpoint = ["-X", "PATCH", f"repos/{repo}/issues/comments/{existing[0]['id']}"]
+            elif not existing and errors:
+                endpoint = ["-X", "POST", f"repos/{repo}/issues/{number}/comments"]
+            else:
+                endpoint = None
+            if endpoint:
+                with open("pr_evidence_comment.md", "w") as f:
+                    f.write(text)
+                run_gh(*endpoint, "-F", "body=@pr_evidence_comment.md")
 
         for e in errors:
             print(f"::error::{e}")
