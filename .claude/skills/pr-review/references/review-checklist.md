@@ -4,7 +4,7 @@ Points to check in a PR to this repository. Add new points here as they come up 
 
 ## Conventions
 
-- Python only, using only libraries listed in the Requirements section of `README.md`
+- Python only, using only libraries listed in `requirements.txt`
 - Modules are loaded with `sys.path.append(...)` like existing files, not as packages
 - Simulation scripts have the docstring template in `generate_example_gallery.py` (file name, `Title:`, `Description:`, `Author:`, nothing else). Other files have the `file name / Author` docstring
 - Class and constructor docstrings state the meaning and unit of each argument, and variable names include units (`_m`, `_rad`, `_mps`)
