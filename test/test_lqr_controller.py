@@ -5,6 +5,7 @@ Author: Pham Tran Gia Hung
 """
 
 import numpy as np
+import numpy.typing as npt
 import pytest
 import scipy.linalg as la
 import sys
@@ -21,12 +22,20 @@ WHEEL_BASE_M = 2.5
 REL_TOL = 0.01
 
 
-def _controller():
+def _controller() -> LqrController:
+    """
+    An LqrController with only the wheel base it needs
+    """
     return LqrController(SimpleNamespace(wheel_base_m=WHEEL_BASE_M))
 
 
-def _state_matrices(speed_mps, time_s):
-    # The A and B that LqrController._calculate_control_input builds
+def _state_matrices(
+    speed_mps: float, time_s: float
+) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]]:
+    """
+    The A and B that LqrController._calculate_control_input builds
+    Return: A (5x5), B (5x2)
+    """
     A = np.zeros((5, 5))
     A[0, 0] = 1.0
     A[0, 1] = time_s
@@ -40,7 +49,14 @@ def _state_matrices(speed_mps, time_s):
     return A, B
 
 
-def _scipy_solution(controller, A, B):
+def _scipy_solution(
+    controller: LqrController, A: npt.NDArray[np.float64], B: npt.NDArray[np.float64]
+) -> npt.NDArray[np.float64]:
+    """
+    scipy's solution of the same discrete Riccati equation
+    A: (5x5), B: (5x2)
+    Return: X (5x5)
+    """
     return la.solve_discrete_are(A, B, controller.WEIGHT_MAT_Q, controller.WEIGHT_MAT_R)
 
 
