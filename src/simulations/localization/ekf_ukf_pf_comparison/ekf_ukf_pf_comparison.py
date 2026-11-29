@@ -2,7 +2,7 @@
 ekf_ukf_pf_comparison.py
 
 Title: EKF vs UKF vs Particle Filter Comparison
-Description: Compares EKF, UKF and Particle Filter localization with the same motion model, GNSS observations and noise
+Description: Compares EKF, UKF and Particle Filter localization with the same motion model and GNSS noise settings
 Author: Sahruday Patti
 """
 
