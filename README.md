@@ -21,6 +21,11 @@
   </tr>
 </table>
 
+**Where to start**
+- To learn control, read [Chapter 3: The Vehicle Model](https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/vehicle_model/index.html), then [4.2 Pure Pursuit](https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/path_tracking/pure_pursuit.html) and [4.3 Stanley](https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/path_tracking/stanley.html).
+- To learn estimation, read [Chapter 3](https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/vehicle_model/index.html), then [6.2 Extended Kalman filter](https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/localization/extended_kalman_filter.html), and compare it with UKF and a particle filter in [`ekf_ukf_pf_comparison`](/src/simulations/localization/ekf_ukf_pf_comparison).
+- To just run something, follow the [Quick start](#quick-start), then pick any simulation from [the gallery](/doc/EXAMPLES.md).
+
 
 ## Table of Contents
 * [About this project](#about-this-project)
@@ -143,7 +148,14 @@ If you use this project in your research or teaching, please cite it. Click "Cit
 ## Use Case
 I started this project to teach myself how autonomous vehicles work by implementing their algorithms in Python. You can run the simulations to study an algorithm on your own, demonstrate it in class, or compare approaches for research and development.
 
-If you use the project, share your paper, animation or video in [Show and tell](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/discussions/categories/show-and-tell). You can also see [what other readers have shared](/USERS_COMMENTS.md).
+### Used by
+- [Vectioneer](https://vectioneer.com): an AGV path tracking demo by [Philippe Piatkiewitz](https://nl.linkedin.com/in/philippepiatkiewitz), built on the [Pure Pursuit code](/src/components/control/pure_pursuit/pure_pursuit_controller.py) with changes such as stopping and re-orienting at the last waypoint and driving backwards ([video](https://vimeo.com/1046921330))
+
+If you use the project, share your paper, animation or video in [Show and tell](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/discussions/categories/show-and-tell).
+
+### Listed in
+- [Robotics Coursework](https://github.com/mithi/robotics-coursework), under "Hands-on and Blogs", tagged Fundamental Knowledge (Curated)
+- [best-of-robot-simulators](https://github.com/knmcguire/best-of-robot-simulators), under "Robotic simulators in 2D"
 
 
 ## Contribution
