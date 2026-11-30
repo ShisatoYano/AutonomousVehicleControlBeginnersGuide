@@ -8,9 +8,14 @@ import numpy as np
 import numpy.typing as npt
 import sys
 from pathlib import Path
+from typing import Any
+
+import pytest
+from scipy.optimize import OptimizeResult
 
 sys.path.append(str(Path(__file__).absolute().parent) + "/../src/components/detection/l_shape_fitting")
 sys.path.append(str(Path(__file__).absolute().parent) + "/../src/components/sensors/lidar")
+import robust_least_squares_detector
 from rectangle import Rectangle
 from robust_least_squares_detector import OptimizedLShapeDetector
 from scan_point import ScanPoint
@@ -95,3 +100,22 @@ def test_one_ulp_does_not_move_unseen_edges() -> None:
         max_shift_m = max(max_shift_m, float(np.max(shifts_m)))
 
     assert max_shift_m < 0.001
+
+
+def test_thin_cluster_fit_converges(monkeypatch: pytest.MonkeyPatch) -> None:
+    # A thin cluster from the simulation where the geometric width starts at 0.5 m.
+    points = [(-1.48, 18.48), (-0.61, 18.54), (-0.19, 18.49), (0.65, 18.46)]
+    results: list[OptimizeResult] = []
+    solve = robust_least_squares_detector.least_squares
+
+    def record_result(*args: Any, **kwargs: Any) -> OptimizeResult:
+        result = solve(*args, **kwargs)
+        results.append(result)
+        return result
+
+    monkeypatch.setattr(robust_least_squares_detector, "least_squares", record_result)
+    _fit(points)
+
+    assert results
+    result = results[-1]
+    assert result.success, f"{result.message} (nfev={result.nfev})"

@@ -10,6 +10,7 @@ import copy
 import itertools
 import numpy as np
 from collections import deque
+from functools import partial
 from pathlib import Path
 from math import pi, sin, cos
 from scipy.optimize import least_squares
@@ -123,6 +124,9 @@ class FittingDataTracker:
 tracker = FittingDataTracker()
 
 class OptimizedLShapeDetector(LShapeFittingDetector):
+    GEOMETRY_PRIOR_WEIGHT = 0.15
+    REFLECTIVE_MAX_NFEV = 80
+
     def __init__(self, min_rng_th_m=3.0, rng_th_rate=0.1, change_angle_deg=1.0, lossfunc='huber', show_logger_debug=True):
         """
         Initialize the Robust L-Shape detector with Least-Squares optimization.
@@ -233,11 +237,18 @@ class OptimizedLShapeDetector(LShapeFittingDetector):
         Execute the full fitting pipeline: Initialization -> Optimization -> Logging.
         
         This is the main entry point for the detector, providing a polished OBB 
-        by refining the geometric guess with a non-linear Huber-weighted solver.
+        by refining the geometric guess with bounded nonlinear least squares.
         Point distances barely constrain the sides that LiDAR cannot see.
         Weak priors keep the center, width and length near the geometric guess
         so that translating or resizing the box has a cost even when it fits
         the visible sides equally well.
+
+        The prior weight of 0.15 was chosen in the seeded rectangle-fitting
+        simulation to keep one-ULP corner shifts below 1 mm while preserving
+        the point fit. A 1 m change in one parameter adds the same residual as
+        a point 0.15 m from an edge. The default Huber loss applies to both
+        kinds of residual and grows linearly above f_scale = 0.02 m. For a
+        prior, this happens at a parameter deviation of about 0.13 m.
         
         Args:
             points_array (numpy.ndarray): (2, N) array of clustered LiDAR points.
@@ -266,30 +277,29 @@ class OptimizedLShapeDetector(LShapeFittingDetector):
         
         center_and_size = [0, 1, 3, 4]
         initial_geometry_m = np.asarray(init_guess)[center_and_size]
-        geometry_prior_weight = 0.15
 
         def fit_residuals(params: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
-            """Combine point distances with four geometric prior residuals (N + 4, in metres)."""
+            """Return N point distances followed by four weighted prior residuals."""
             point_residuals = self._calculate_residuals(params, points_array, weights)
-            prior_residuals = geometry_prior_weight * (params[center_and_size] - initial_geometry_m)
+            prior_residuals = self.GEOMETRY_PRIOR_WEIGHT * (params[center_and_size] - initial_geometry_m)
             return np.concatenate((point_residuals, prior_residuals))
 
+        solve = partial(
+            least_squares, fit_residuals, bounds=(lower, upper), loss=self.lossfunc, f_scale=0.02
+        )
         try:
-            res = least_squares(
-                fit_residuals, init_guess,
-                bounds=(lower, upper),
-                loss=self.lossfunc, f_scale=.02
-            )
+            res = solve(init_guess, max_nfev=self.REFLECTIVE_MAX_NFEV)
+            if res.status == 0:
+                # The reflective solver stays inside the bounds and can make slow
+                # progress near them. Dogbox can step directly onto a bound.
+                res = solve(res.x, method="dogbox")
+        except Exception:
+            res = None
+
+        # --- STAGE 3: After Optimization: Logging for Analysis ---
+        if res is not None and res.success:
             cx, cy, theta, w, l = res.x
             self.prev_rects = res.x
-
-        except:
-            # Fallback to Initial Guess if optimization fails
-            cx, cy, theta, w, l = init_guess
-            self.prev_rects = init_guess
- 
-        # --- STAGE 3: After Optimization: Logging for Analysis ---
-        if 'res' in locals():
             # Calculate residuals after optimization
             
             final_params = res.x
@@ -308,6 +318,8 @@ class OptimizedLShapeDetector(LShapeFittingDetector):
                 print("-" * 30)
 
         else:
+            cx, cy, theta, w, l = init_guess
+            self.prev_rects = init_guess
             print("Optimization failed; using Initial Guess.")
 
         # --- STAGE 4: Create Final Rectangle ---
