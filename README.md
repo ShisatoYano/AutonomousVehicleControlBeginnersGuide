@@ -177,6 +177,11 @@ Sponsors are thanked by name on the book's [acknowledgments page](https://shisat
 ### Sponsors
 No sponsors yet. [Be the first one!](https://github.com/sponsors/ShisatoYano)
 
+### Tools
+Development tools are provided free of charge by JetBrains through their open source program.
+
+[![JetBrains logo.](https://resources.jetbrains.com/storage/products/company/brand/logos/jetbrains.svg)](https://jb.gg/OpenSource)
+
 
 ## Author
 [Shisato Yano](https://github.com/ShisatoYano)
