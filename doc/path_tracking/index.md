@@ -1,7 +1,7 @@
 # Chapter 4: Following a Course
 
 ```{note}
-This chapter is being written. Sections 4.1, 4.2 and 4.4 have their theory; their code walkthroughs, experiments and exercises are planned.
+This chapter is being written. Sections 4.1 to 4.4 have their theory, and 4.3 also has its code walkthrough, experiments and exercises. Those of the other sections are planned.
 ```
 
 Path tracking algorithms in Python: generate a smooth course with cubic splines, and steer the vehicle along it with the Pure Pursuit, Stanley and rear wheel feedback controllers, which use the model of [Chapter 3](/doc/vehicle_model/index.md) as geometry.

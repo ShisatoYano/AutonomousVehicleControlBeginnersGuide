@@ -1,6 +1,6 @@
 # Autonomous Vehicle Control Beginners Guide
 
-Learn autonomous driving by building it: Python simulations and an open textbook of self-driving car algorithms (path planning, path tracking, localization, mapping and control), where the system grows one stage at a time.
+Learn autonomous driving by building it: Python simulations and an open textbook of self-driving car algorithms (localization, mapping, path planning, path tracking, perception and control), where the system grows one stage at a time.
 
 [PythonRobotics](https://github.com/AtsushiSakai/PythonRobotics) shows each robotics algorithm on its own. This book builds one self-driving system and swaps the algorithms inside it.
 
