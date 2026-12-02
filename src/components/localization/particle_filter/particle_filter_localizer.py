@@ -40,9 +40,11 @@ class ParticleFilterLocalizer:
     4. ESTIMATE: Compute weighted mean for state estimate
     """
 
+    
     # Resampling method constants
     RESAMPLE_MULTINOMIAL = 'multinomial'
     RESAMPLE_SYSTEMATIC = 'systematic'
+    RESAMPLE_STRATIFIED = 'stratified'
     RESAMPLE_LOW_VARIANCE = 'low_variance'
 
     def __init__(self, num_particles=500,
@@ -59,7 +61,8 @@ class ParticleFilterLocalizer:
         yaw_rate_noise: Standard deviation of yaw rate noise [deg/s]
         obsrv_x_noise: Standard deviation of x observation noise [m]
         obsrv_y_noise: Standard deviation of y observation noise [m]
-        resampling_method: One of 'multinomial', 'systematic', 'low_variance'
+       resampling_method: One of 'multinomial', 'systematic', 'stratified',
+                           or 'low_variance' (alias for 'systematic')
         resample_threshold: Threshold for effective sample size ratio (0-1)
         color: Color for drawing particles and uncertainty ellipse
         """
@@ -205,22 +208,25 @@ class ParticleFilterLocalizer:
         # Reset weights to uniform
         self.weights = np.ones(self.num_particles) / self.num_particles
 
+    
     def _resample_systematic(self):
         """
         Systematic resampling.
-        
-        Uses a single random number and evenly spaced points to select particles.
-        This ensures more uniform coverage of the weight space.
-        
+
+        Draws a single random number r in [0, 1) and places N evenly spaced
+        positions at (i + r) / N along the cumulative weights.
+        Probabilistic Robotics (Thrun, Burgard and Fox) calls this the
+        "low variance sampler".
+
         Intuition: Like spinning a roulette wheel with evenly spaced pointers.
         """
-        
+
         # Compute cumulative sum of weights
         cumsum = np.cumsum(self.weights)
-        
+
         # Generate evenly spaced points with single random offset
         positions = (np.arange(self.num_particles) + np.random.random()) / self.num_particles
-        
+
         # Select indices based on positions
         indices = np.zeros(self.num_particles, dtype=int)
         j = 0
@@ -228,43 +234,41 @@ class ParticleFilterLocalizer:
             while positions[i] > cumsum[j]:
                 j += 1
             indices[i] = j
-        
+
         # Resample particles
         self.particles = self.particles[:, indices]
-        
+
         # Reset weights to uniform
         self.weights = np.ones(self.num_particles) / self.num_particles
 
-    def _resample_low_variance(self):
+    def _resample_stratified(self) -> None:
         """
-        Low-variance resampling (also known as stratified resampling).
-        
-        Similar to systematic but provides better variance properties.
+        Stratified resampling.
+
+        Divides [0, 1) into N equal strata [i/N, (i+1)/N) and draws one
+        independent random number r_i in [0, 1) per stratum, placing the
+        i-th position at (i + r_i) / N along the cumulative weights.
         Each stratum gets exactly one sample.
-        
-        This is often considered the best resampling strategy as it:
-        - Minimizes variance in the number of offspring
-        - Prevents particle deprivation
         """
-        
+
         # Compute cumulative sum of weights
         cumsum = np.cumsum(self.weights)
-        
-        # Single random number for all selections
-        r = np.random.random() / self.num_particles
-        
-        # Select indices
+        cumsum[-1] = 1.0
+
+        # Generate one independent random position inside each stratum [i/N, (i+1)/N)
+        positions = (np.arange(self.num_particles) + np.random.random(self.num_particles)) / self.num_particles
+
+        # Select indices based on positions
         indices = np.zeros(self.num_particles, dtype=int)
         j = 0
         for i in range(self.num_particles):
-            u = r + i / self.num_particles
-            while u > cumsum[j]:
+            while positions[i] > cumsum[j]:
                 j += 1
             indices[i] = j
-        
+
         # Resample particles
         self.particles = self.particles[:, indices]
-        
+
         # Reset weights to uniform
         self.weights = np.ones(self.num_particles) / self.num_particles
 
@@ -273,19 +277,19 @@ class ParticleFilterLocalizer:
         Private function to resample particles using the selected method.
         Only resamples if effective sample size is below threshold.
         """
-        
+
         # Compute effective sample size
         ess = self._compute_effective_sample_size()
         threshold = self.resample_threshold * self.num_particles
-        
+
         # Only resample if ESS is below threshold
         if ess < threshold:
             if self.resampling_method == self.RESAMPLE_MULTINOMIAL:
                 self._resample_multinomial()
-            elif self.resampling_method == self.RESAMPLE_SYSTEMATIC:
+            elif self.resampling_method in (self.RESAMPLE_SYSTEMATIC, self.RESAMPLE_LOW_VARIANCE):
                 self._resample_systematic()
-            elif self.resampling_method == self.RESAMPLE_LOW_VARIANCE:
-                self._resample_low_variance()
+            elif self.resampling_method == self.RESAMPLE_STRATIFIED:
+                self._resample_stratified()
             else:
                 # Default to systematic if unknown method
                 self._resample_systematic()

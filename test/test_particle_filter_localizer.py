@@ -16,8 +16,7 @@ from particle_filter_localizer import ParticleFilterLocalizer
 NUM_PARTICLES = 10
 HEAVY_INDEX = 3
 
-RESAMPLE_METHODS = ["_resample_multinomial", "_resample_systematic", "_resample_low_variance"]
-
+RESAMPLE_METHODS = ["_resample_multinomial", "_resample_systematic", "_resample_stratified"]
 
 def create_localizer() -> ParticleFilterLocalizer:
     """
@@ -72,7 +71,7 @@ def test_resampling_copies_the_only_weighted_particle(method: str):
     assert np.all(localizer.particles == HEAVY_INDEX)
 
 
-@pytest.mark.parametrize("method", ["_resample_systematic", "_resample_low_variance"])
+@pytest.mark.parametrize("method", ["_resample_systematic", "_resample_stratified"])
 def test_even_spacing_keeps_every_particle_once_for_uniform_weights(method: str):
     np.random.seed(0)
     localizer = create_localizer()
@@ -82,3 +81,47 @@ def test_even_spacing_keeps_every_particle_once_for_uniform_weights(method: str)
 
     # One pointer per stratum, so with equal weights each particle is drawn exactly once
     assert sorted(localizer.particles[0]) == list(range(NUM_PARTICLES))
+
+def test_low_variance_and_systematic_return_same_indices_with_same_seed():
+    weights = np.array([0.4, 0.3, 0.1, 0.05, 0.05, 0.02, 0.02, 0.02, 0.02, 0.02])
+
+    systematic = create_localizer()
+    systematic.resampling_method = ParticleFilterLocalizer.RESAMPLE_SYSTEMATIC
+    systematic.weights = weights.copy()
+
+    low_variance = create_localizer()
+    low_variance.resampling_method = ParticleFilterLocalizer.RESAMPLE_LOW_VARIANCE
+    low_variance.weights = weights.copy()
+
+    np.random.seed(42)
+    systematic._resample()
+
+    np.random.seed(42)
+    low_variance._resample()
+
+    assert systematic.weights == pytest.approx(np.ones(NUM_PARTICLES) / NUM_PARTICLES)
+    assert low_variance.weights == pytest.approx(np.ones(NUM_PARTICLES) / NUM_PARTICLES)
+    assert np.array_equal(low_variance.particles[0], systematic.particles[0])
+
+
+def test_stratified_kth_particle_interval_overlaps_kth_stratum():
+    weights = np.array([0.05, 0.05, 0.35, 0.02, 0.03, 0.25, 0.05, 0.10, 0.05, 0.05])
+    cumsum = np.cumsum(weights)
+
+    for seed in range(5):
+        np.random.seed(seed)
+        localizer = create_localizer()
+        localizer.resampling_method = ParticleFilterLocalizer.RESAMPLE_STRATIFIED
+        localizer.weights = weights.copy()
+
+        localizer._resample()
+
+        assert localizer.weights == pytest.approx(np.ones(NUM_PARTICLES) / NUM_PARTICLES)
+        selected_indices = localizer.particles[0].astype(int)
+        for k, idx in enumerate(selected_indices):
+            interval_low = 0.0 if idx == 0 else cumsum[idx - 1]
+            interval_high = cumsum[idx]
+            stratum_low = k / NUM_PARTICLES
+            stratum_high = (k + 1) / NUM_PARTICLES
+            assert interval_low < stratum_high
+            assert interval_high >= stratum_low
