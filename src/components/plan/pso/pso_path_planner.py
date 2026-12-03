@@ -104,6 +104,58 @@ class PsoPathPlanner:
         max_vel=3.0,
         seed=42,
     ):
+        """
+        Initialize the PSO planner, then run the search and visualize it.
+
+        Each particle i has a position x_i and a velocity v_i in world
+        coordinates, and remembers p_best_i, the best position it has visited.
+        g_best is the best position found by the whole swarm. At every
+        iteration, each particle moves with
+
+            v_i = w * v_i + c1 * r1 * (p_best_i - x_i) + c2 * r2 * (g_best - x_i)
+            x_i = x_i + v_i
+
+        where r1 and r2 are random vectors with each component drawn uniformly
+        from [0, 1), and |v_i| is clipped to max_vel before the move.
+
+        Args:
+            start: (x, y) tuple for the start position in world coordinates [m].
+            goal: (x, y) tuple for the goal position in world coordinates [m].
+                The search stops when g_best is closer to it than
+                _GOAL_TOLERANCE [m].
+            map_file: Path to the occupancy grid file. ".npy", ".json" and
+                ".png" (binarized at 0.5) are accepted. In the grid, 0 is a
+                free cell and a non-zero value is an obstacle.
+            x_lim: MinMax of the grid's x range in world coordinates [m]. The
+                cell size is derived from it, so this is required even though
+                it defaults to None: resolution = (x_max - x_min) / columns.
+            y_lim: MinMax of the grid's y range in world coordinates [m], also
+                required. Cells are assumed square, so the same resolution is
+                reused on y.
+            path_filename: Path of the json file the sparse path is written
+                to, or None to write nothing.
+            gif_name: Path of the gif file the search animation is saved to.
+                When it is None there is no visualization at all. With a path
+                the animation is shown, and written to that path only when
+                --save-gif is on the command line (common/save_gif.py).
+            n_particles: Number of particles in the swarm [-]. They start
+                spread around the start position.
+            max_iter: Maximum number of iterations of the update above [-].
+            w_start: Inertia weight w at the first iteration [-]. A large w
+                keeps a particle moving the way it was going (exploration).
+            w_end: Inertia weight w reached at the last iteration [-]. w
+                decreases linearly, w = w_start - (w_start - w_end) * k / max_iter
+                at iteration k, so the swarm explores first and then settles.
+            c1: Cognitive coefficient [-]: how strongly a particle is pulled
+                back toward its own best position p_best_i.
+            c2: Social coefficient [-]: how strongly a particle is pulled toward
+                the swarm's best position g_best.
+            max_vel: Maximum speed of a particle [m per iteration]: the norm of
+                v_i is clipped to it, which bounds how far a particle can move
+                in one iteration.
+            seed: Seed of the random number generator, so a run with the same
+                arguments gives the same result.
+        """
         self.start = np.array(start, dtype=float)
         self.goal = np.array(goal, dtype=float)
         self.n_particles = n_particles
