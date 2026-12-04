@@ -58,10 +58,11 @@ jobs:
         def cannot_assign():
             # GitHub silently ignores an assignee who can't be assigned: someone who isn't a collaborator
             # and hasn't commented on the issue. A run can wait in the queue, so the comment may be gone by now.
+            # Returns the reason and whether the maintainer must be notified (a failed run notifies them)
             if not exists(f"repos/{repo}/issues/comments/{os.environ['COMMENT_ID']}"):
                 return ("your `/claim` comment no longer exists, and GitHub assigns only people who have commented "
-                        "on the issue. Please comment `/claim` again and leave the comment in place.")
-            return "GitHub doesn't allow assigning this account to this issue. The maintainer will check it."
+                        "on the issue. Please comment `/claim` again and leave the comment in place."), False
+            return "GitHub doesn't allow assigning this account to this issue. The maintainer will check it.", True
 
         def reply(text):
             gh(f"repos/{repo}/issues/{number}/comments", "-f", f"body={text}")
@@ -76,7 +77,7 @@ jobs:
             labels = {label["name"] for label in issue["labels"]}
             assignees = [a["login"] for a in issue["assignees"]]
 
-            reason = None
+            reason, notify = None, False
             if issue["state"] != "open":
                 reason = "this issue is closed."
             elif user in assignees:
@@ -98,22 +99,25 @@ jobs:
                               + ", ".join(f"#{n}" for n in others) + ". Please finish it first.")
 
             if not reason and not exists(f"repos/{repo}/issues/{number}/assignees/{user}"):
-                reason = cannot_assign()
+                reason, notify = cannot_assign()
 
             if reason:
                 refuse(reason)
+                if notify:
+                    print(f"::error::GitHub doesn't allow assigning {user} to #{number}.")
+                    sys.exit(1)
                 return
 
             result = gh(f"repos/{repo}/issues/{number}/assignees", "-f", f"assignees[]={user}")
             if user not in [a["login"] for a in result["assignees"]]:
-                # The comment can be deleted between the check above and the assignment
-                refuse(cannot_assign())
-                return
+                # Unexpected after the check above said this account can be assigned
+                raise RuntimeError(f"GitHub didn't assign {user} to #{number}.")
 
             reply(
                 f"@{user} This issue is now assigned to you. Thank you!\n\n"
                 f"* Open a pull request with `Closes #{number}` in the description.\n"
-                "* If you have already opened a pull request, edit its description to run the check again.\n"
+                "* If you have already opened a pull request, edit its description (for example, add a line) "
+                "to run the check again.\n"
                 "* If neither a pull request nor a comment from you on this issue appears within 14 days, "
                 "you are unassigned so that someone else can take it. You can claim it again later.\n\n"
                 f"See [Claim an issue before you start]({rule})."
@@ -128,7 +132,7 @@ jobs:
 
         try:
             claim()
-        except subprocess.CalledProcessError as e:
+        except (subprocess.CalledProcessError, RuntimeError) as e:
             print(getattr(e, "stderr", None) or e, file=sys.stderr)
             print(f"::error::Handling /claim by {user} on #{number} failed.")
             try:

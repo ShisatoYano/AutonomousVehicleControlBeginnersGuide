@@ -17,18 +17,18 @@ permissions:
   pull-requests: write
   issues: read
 
-# Only the newest run for a PR counts: a new event cancels a run that is still queued or running.
-# Runs queued at the same time could otherwise finish out of order, and an older run could report
-# (and update the PR comment) last. "gh pr create --label" fires "opened" before the labels are
-# added, and its "labeled" runs cancel that first run instead of letting it fail.
-concurrency:
-  group: pr-evidence-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
 jobs:
   check:
     # After a merge the PR's issues are closed, so the assignment check would fail on later label changes
     if: github.event.pull_request.state == 'open'
+    # Only the newest run for a PR counts: a new event cancels a run that is still queued or running.
+    # Runs queued at the same time could otherwise finish out of order, and an older run could report
+    # (and update the PR comment) last. "gh pr create --label" fires "opened" before the labels are
+    # added, and its "labeled" runs cancel that first run instead of letting it fail. At job level,
+    # events on a closed PR are skipped by "if:" and never join the group, so they can't cancel a run.
+    concurrency:
+      group: pr-evidence-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     name: PR description has evidence
     steps:
@@ -62,6 +62,10 @@ jobs:
         import sys
 
         pull_request = json.load(open("pull_request.json"))
+        # The "if:" above reads the payload, which a rerun reuses: check the current state before any comment is written
+        if pull_request["state"] != "open":
+            print("The PR is no longer open, so there is nothing to check.")
+            sys.exit(0)
         labels = {label["name"] for label in pull_request["labels"]}
         body = re.sub(r"<!--.*?-->", "", pull_request["body"] or "", flags=re.S)
         files = open("changed_files.txt").read().split()
