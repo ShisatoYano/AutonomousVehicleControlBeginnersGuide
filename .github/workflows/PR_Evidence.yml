@@ -21,22 +21,31 @@ jobs:
   check:
     # After a merge the PR's issues are closed, so the assignment check would fail on later label changes
     if: github.event.pull_request.state == 'open'
+    # Only the newest run for a PR counts: a new event cancels a run that is still queued or running.
+    # Runs queued at the same time could otherwise finish out of order, and an older run could report
+    # (and update the PR comment) last. "gh pr create --label" fires "opened" before the labels are
+    # added, and its "labeled" runs cancel that first run instead of letting it fail. At job level,
+    # events on a closed PR are skipped by "if:" and never join the group, so they can't cancel a run.
+    concurrency:
+      group: pr-evidence-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     name: PR description has evidence
     steps:
     - name: Check the description
       env:
-        # Passed through env, never expanded into the script, since the body is untrusted text
-        PR_BODY: ${{ github.event.pull_request.body }}
+        # The description and the labels are read through the API when the job runs, not from the
+        # event payload: a rerun reuses the payload of the original event, so it would judge the old
+        # description and labels, and the "opened" payload of a PR created with labels has none
         PR_NUMBER: ${{ github.event.pull_request.number }}
         PR_CREATED_AT: ${{ github.event.pull_request.created_at }}
-        NO_IMAGES_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'no images needed') }}
-        NO_ISSUE_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'no issue needed') }}
         PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association }}
         GH_TOKEN: ${{ github.token }}
         GH_REPO: ${{ github.repository }}
       run: |
+        # Saved to a file and read by Python, never expanded into the script, since the body is untrusted text
+        gh api "repos/$GH_REPO/pulls/$PR_NUMBER" > pull_request.json
         gh api "repos/$GH_REPO/pulls/$PR_NUMBER/files" --paginate --jq '.[].filename' > changed_files.txt
         gh api graphql -F owner="${GH_REPO%/*}" -F name="${GH_REPO#*/}" -F number="$PR_NUMBER" -f query='
           query($owner: String!, $name: String!, $number: Int!) {
@@ -52,7 +61,13 @@ jobs:
         import subprocess
         import sys
 
-        body = re.sub(r"<!--.*?-->", "", os.environ.get("PR_BODY") or "", flags=re.S)
+        pull_request = json.load(open("pull_request.json"))
+        # The "if:" above reads the payload, which a rerun reuses: check the current state before any comment is written
+        if pull_request["state"] != "open":
+            print("The PR is no longer open, so there is nothing to check.")
+            sys.exit(0)
+        labels = {label["name"] for label in pull_request["labels"]}
+        body = re.sub(r"<!--.*?-->", "", pull_request["body"] or "", flags=re.S)
         files = open("changed_files.txt").read().split()
         errors = []
 
@@ -71,7 +86,7 @@ jobs:
 
             changes_code = any(f.startswith("src/") and f.endswith(".py") for f in files)
             has_image = re.search(r"!\[[^\]]*\]\(|<img\s|https://github\.com/user-attachments/assets/", body)
-            if changes_code and not has_image and os.environ["NO_IMAGES_LABEL"] != "true":
+            if changes_code and not has_image and "no images needed" not in labels:
                 errors.append(
                     "This PR changes code under src/, so add images or GIFs under \"Images\" "
                     "(drag and drop them into the description): the demo GIF of a new simulation or algorithm, "
@@ -84,7 +99,7 @@ jobs:
         # Assigning the author doesn't run this check again, so the message asks for an edit
         if (os.environ["PR_CREATED_AT"] >= "2026-11-27"
                 and os.environ["AUTHOR_ASSOCIATION"] not in ("OWNER", "MEMBER", "COLLABORATOR")
-                and os.environ["NO_ISSUE_LABEL"] != "true"):
+                and "no issue needed" not in labels):
             # Only the first 10 references, since each one is an API call
             refs = list(dict.fromkeys(re.findall(
                 r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|part\s+of):?\s+#(\d+)\b", body, flags=re.I)))[:10]
