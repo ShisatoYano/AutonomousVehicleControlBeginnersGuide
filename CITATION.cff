@@ -4,6 +4,7 @@ type: software
 title: "AutonomousVehicleControlBeginnersGuide"
 version: "0.1.0"
 date-released: 2026-12-01
+doi: 10.5281/zenodo.24722072
 abstract: >-
   Python sample programs and documents for learning autonomous driving
   algorithms. Each algorithm is implemented as simply as possible and runs
