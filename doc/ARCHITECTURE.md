@@ -8,7 +8,7 @@ This document describes the architecture this project is moving toward, and the 
 
 Learners should be able to study **the whole navigation of an autonomous vehicle** through simulation: sensing, localization, perception, mapping, planning and control working together. They should be able to **swap algorithms and change parameters** at any stage (for example EKF → particle filter, Pure Pursuit → MPC, kinematic → dynamic vehicle model) and **compare the results** on the same scenario.
 
-Today the project covers localization, sensing, global mapping, global path planning and a kinematic vehicle model, mostly as separate demos. Next, we want to add object tracking, local path planning, local mapping, obstacle avoidance, a dynamic vehicle model and lane changes.
+Today the project covers sensing, localization, global mapping, global and local path planning, path tracking, optimal control (LQR, MPC and MPPI), perception and a kinematic vehicle model, mostly as separate demos. Next, we want to add object tracking, local mapping, avoiding moving obstacles, a dynamic vehicle model and lane changes.
 
 ## Design principles
 
