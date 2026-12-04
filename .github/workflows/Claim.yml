@@ -26,6 +26,7 @@ jobs:
         COMMENT_BODY: ${{ github.event.comment.body }}
         COMMENTER: ${{ github.event.comment.user.login }}
         COMMENTER_TYPE: ${{ github.event.comment.user.type }}
+        COMMENT_ID: ${{ github.event.comment.id }}
         IS_PULL_REQUEST: ${{ github.event.issue.pull_request != null }}
         ISSUE_NUMBER: ${{ github.event.issue.number }}
         GH_TOKEN: ${{ github.token }}
@@ -45,8 +46,29 @@ jobs:
         def gh(*args):
             return json.loads(subprocess.run(["gh", "api", *args], check=True, capture_output=True, text=True).stdout)
 
+        def exists(path):
+            # True for 2xx, False for 404, and an error for anything else
+            result = subprocess.run(["gh", "api", "--silent", path], capture_output=True, text=True)
+            if result.returncode == 0:
+                return True
+            if "HTTP 404" in result.stderr:
+                return False
+            raise subprocess.CalledProcessError(result.returncode, result.args, result.stdout, result.stderr)
+
+        def cannot_assign():
+            # GitHub silently ignores an assignee who can't be assigned: someone who isn't a collaborator
+            # and hasn't commented on the issue. A run can wait in the queue, so the comment may be gone by now.
+            if not exists(f"repos/{repo}/issues/comments/{os.environ['COMMENT_ID']}"):
+                return ("your `/claim` comment no longer exists, and GitHub assigns only people who have commented "
+                        "on the issue. Please comment `/claim` again and leave the comment in place.")
+            return "GitHub doesn't allow assigning this account to this issue. The maintainer will check it."
+
         def reply(text):
             gh(f"repos/{repo}/issues/{number}/comments", "-f", f"body={text}")
+
+        def refuse(reason):
+            reply(f"@{user} This issue wasn't assigned to you: {reason} See [Claim an issue before you start]({rule}).")
+            print(f"Not assigned: {reason}")
 
         def claim():
             # The event payload is a snapshot from when the comment was posted: read the issue again
@@ -75,18 +97,23 @@ jobs:
                     reason = ("you can have only one open `good first issue` at a time, and you are assigned to "
                               + ", ".join(f"#{n}" for n in others) + ". Please finish it first.")
 
+            if not reason and not exists(f"repos/{repo}/issues/{number}/assignees/{user}"):
+                reason = cannot_assign()
+
             if reason:
-                reply(f"@{user} This issue wasn't assigned to you: {reason} See [Claim an issue before you start]({rule}).")
-                print(f"Not assigned: {reason}")
+                refuse(reason)
                 return
 
             result = gh(f"repos/{repo}/issues/{number}/assignees", "-f", f"assignees[]={user}")
             if user not in [a["login"] for a in result["assignees"]]:
-                raise RuntimeError(f"GitHub didn't assign {user} to #{number}.")
+                # The comment can be deleted between the check above and the assignment
+                refuse(cannot_assign())
+                return
 
             reply(
                 f"@{user} This issue is now assigned to you. Thank you!\n\n"
                 f"* Open a pull request with `Closes #{number}` in the description.\n"
+                "* If you have already opened a pull request, edit its description to run the check again.\n"
                 "* If neither a pull request nor a comment from you on this issue appears within 14 days, "
                 "you are unassigned so that someone else can take it. You can claim it again later.\n\n"
                 f"See [Claim an issue before you start]({rule})."
@@ -101,7 +128,7 @@ jobs:
 
         try:
             claim()
-        except (subprocess.CalledProcessError, RuntimeError) as e:
+        except subprocess.CalledProcessError as e:
             print(getattr(e, "stderr", None) or e, file=sys.stderr)
             print(f"::error::Handling /claim by {user} on #{number} failed.")
             try:
