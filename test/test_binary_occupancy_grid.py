@@ -17,7 +17,14 @@ from obstacle_list import ObstacleList
 from state import State
 
 
-def make_grid(x_min=0.0, x_max=20.0, y_min=0.0, y_max=20.0, resolution=1.0, clearance=0.0):
+def make_grid(
+    x_min: float = 0.0,
+    x_max: float = 20.0,
+    y_min: float = 0.0,
+    y_max: float = 20.0,
+    resolution: float = 1.0,
+    clearance: float = 0.0,
+) -> BinaryOccupancyGrid:
     return BinaryOccupancyGrid(
         MinMax(x_min, x_max),
         MinMax(y_min, y_max),
