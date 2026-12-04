@@ -26,7 +26,7 @@ def test_longitudinal_update_matches_hand_computed_kalman_gain() -> None:
     # sensor odometry chosen so the innovation is (0, 1, 0): the predicted
     # x/yaw observations below are the predicted sensor odometry at the
     # state/covariance above, worked out by hand from the observation
-    # model's Jacobian, and the lateral one is offset by exactly 1m. This
+    # model's Jacobian, and the lateral one is offset by about 1m. This
     # isolates K[0, 1], the Kalman gain entry the longitudinal state update
     # depends on, so the resulting state[0, 0] is pred_state[0, 0] + K[0, 1].
     sensor_odom_tf = hom_mat_33(0.482205, 1.018740, np.deg2rad(5.0))

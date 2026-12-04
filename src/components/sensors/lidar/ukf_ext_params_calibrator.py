@@ -161,18 +161,18 @@ class UkfExtParamsCalibrator:
             obv_sigmas[2, i:i+1] = asin(sigma_tf[1, 0])
         return obv_sigmas
 
-    def _calculate_correlation_matrix(self, pred_state, pred_sigmas, pred_obv, pred_obv_sigmas):
+    def _calculate_correlation_matrix(self, pred_state, state_sigmas, pred_obv, pred_obv_sigmas):
         """
         Private function to calculate correlation matrix between system and observation
         pred_state: Predicted state vector (lon, lat, yaw)
-        pred_sigmas: motion predicted sigma points
+        state_sigmas: sigma points made from the predicted state and covariance, the same ones passed through the observation model
         pred_obv: Predicted observation vector (x, y, yaw)
-        pred_obv_sigmas: Predicted observation at each pigma points position
+        pred_obv_sigmas: Predicted observation at each sigma points position
         Return: correlation matrix between system and observation
         """
-        
-        sigmas_num = pred_sigmas.shape[1]
-        diff_state = pred_sigmas - pred_state[0:pred_sigmas.shape[0]]
+
+        sigmas_num = state_sigmas.shape[1]
+        diff_state = state_sigmas - pred_state[0:state_sigmas.shape[0]]
         diff_obv = pred_obv_sigmas - pred_obv[0:pred_obv_sigmas.shape[0]]
         corr_mat = np.zeros((diff_state.shape[0], diff_obv.shape[0]))
         for i in range(sigmas_num):
