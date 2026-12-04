@@ -56,7 +56,7 @@ def main() -> tuple[FourWheelsVehicle, CubicSplineCourse]:
     vis.add_object(course)
 
     # create vehicle's spec instance
-    spec = VehicleSpecification(area_size=20.0)
+    spec = VehicleSpecification(area_size_m=20.0)
 
     # create vehicle's state instance
     state = State(color=spec.color)

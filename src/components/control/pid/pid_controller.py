@@ -16,6 +16,9 @@ class PidController:
     delta = -(K_p * e_y + K_i * integral(e_y) + K_d * de_y/dt
               + K_psi * e_psi).
 
+    e_y > 0 when the vehicle is on the left of the course (in the vehicle
+    frame), so a positive error steers to the right (delta < 0).
+
     The lateral and heading errors are measured at the course point nearest
     to the rear axle (the state passed to update), rather than at a shifted
     front-axle state.
@@ -49,7 +52,7 @@ class PidController:
         self.target_accel_mps2 = 0.0
         self.target_steer_rad = 0.0
         self.target_yaw_rate_rps = 0.0
-        self.integral_error_lat_ms = 0.0
+        self.integral_error_lat_m_s = 0.0
         self.previous_error_lat_m: float | None = None
 
     def update(self, state: Any, time_s: float) -> None:
@@ -80,7 +83,7 @@ class PidController:
 
         derivative_error_lat_mps = 0.0
         if time_s > 0.0:
-            self.integral_error_lat_ms += error_lat_m * time_s
+            self.integral_error_lat_m_s += error_lat_m * time_s
             if self.previous_error_lat_m is not None:
                 derivative_error_lat_mps = (
                     error_lat_m - self.previous_error_lat_m
@@ -89,7 +92,7 @@ class PidController:
 
         self.target_steer_rad = -(
             self.LATERAL_PROPORTIONAL_GAIN * error_lat_m
-            + self.LATERAL_INTEGRAL_GAIN * self.integral_error_lat_ms
+            + self.LATERAL_INTEGRAL_GAIN * self.integral_error_lat_m_s
             + self.LATERAL_DERIVATIVE_GAIN * derivative_error_lat_mps
             + self.HEADING_PROPORTIONAL_GAIN * error_yaw_rad
         )
