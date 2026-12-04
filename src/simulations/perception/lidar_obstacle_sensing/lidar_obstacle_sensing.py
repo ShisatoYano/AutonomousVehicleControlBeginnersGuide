@@ -61,7 +61,7 @@ def main():
     vis.add_object(obst_list)
 
     # create vehicle instance
-    spec = VehicleSpecification(area_size=30.0) # spec instance
+    spec = VehicleSpecification(area_size_m=30.0) # spec instance
     lidar = OmniDirectionalLidar(obst_list, SensorParameters(lon_m=spec.wheel_base_m/2)) # lidar instance
     vehicle = FourWheelsVehicle(State(color=spec.color), spec, sensors=Sensors(lidar=lidar)) # set state, spec, lidar as arguments
     vis.add_object(vehicle)
