@@ -31,6 +31,7 @@ class UnscentedKalmanFilterLocalizer:
         R                          covariance matrix of the observation noise (2x2)
         n = 4                      dimension of the state (DIM_NUM)
         X_i, i = 0, ..., 2n        sigma points (columns of a 4x9 array)
+        E_i                        input noise part of an augmented sigma point (2x1)
         W_m_i, W_c_i               weights of sigma point i for the mean and the covariance
 
     The EKF linearizes the motion model with Jacobians. The UKF doesn't:
@@ -40,10 +41,14 @@ class UnscentedKalmanFilterLocalizer:
 
     Each cycle has two steps.
         Predict: propagate sigma points of the last estimate with the motion model
-            X_i = sigma points of (x_last, P_last)
-            X_pred_i = f(X_i, u)
+            x_a = [x_last; 0] (6x1),  P_a = [[P_last, 0], [0, Q]] (6x6)
+            X_a_i = sigma points of (x_a, P_a), split into the state part X_i (4x1)
+                    and the input noise part E_i (2x1)
+            X_pred_i = f(X_i, u + E_i)
             x_pred = sum_i W_m_i X_pred_i
             P_pred = sum_i W_c_i (X_pred_i - x_pred)(X_pred_i - x_pred)^T
+        Q enters P_pred only through E_i. The code currently uses n = 4 for the
+        sigma points and the weights, so every E_i is zero (#384).
         Update: correct the prediction with the GNSS observation
             X_i = sigma points of (x_pred, P_pred)
             Z_i = h(X_i)
@@ -291,6 +296,9 @@ class UnscentedKalmanFilterLocalizer:
         # Note: _generate_sigma_points() and the weights use n = DIM_NUM = 4,
         # so only the first 4 columns of sqrt(P_a) are used. Their last two rows
         # are zero, so input_noise_sigmas below are all zero (see issue #384).
+        # In Wan & van der Merwe (2000), n in lambda and in the weights is the
+        # dimension of the augmented state (6 here, giving 2n + 1 = 13 sigma
+        # points), so using 4 is why the input noise Q never reaches P_pred.
         aug_sigmas = self._generate_sigma_points(aug_state, aug_cov)
         
         # extract state and input noise from augmented sigma points
