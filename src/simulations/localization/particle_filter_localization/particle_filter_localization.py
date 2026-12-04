@@ -83,7 +83,7 @@ def main():
     
     # Create Particle Filter localizer
     # - num_particles: Number of particles (default 500)
-   # - resampling_method: 'systematic', 'stratified', 'multinomial', or 'low_variance' (alias for 'systematic')
+    # - resampling_method: 'systematic', 'stratified', 'multinomial', or 'low_variance' (alias for 'systematic')
     # - color: Color for drawing particles and uncertainty ellipse
     pf = ParticleFilterLocalizer(
         num_particles=500,
@@ -105,4 +105,3 @@ def main():
 # execute main process
 if __name__ == "__main__":
     main()
-

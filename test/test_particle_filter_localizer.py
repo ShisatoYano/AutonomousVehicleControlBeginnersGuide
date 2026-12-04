@@ -18,6 +18,7 @@ HEAVY_INDEX = 3
 
 RESAMPLE_METHODS = ["_resample_multinomial", "_resample_systematic", "_resample_stratified"]
 
+
 def create_localizer() -> ParticleFilterLocalizer:
     """
     Small filter whose particles can be told apart: particle i has the value i in every row
@@ -81,6 +82,7 @@ def test_even_spacing_keeps_every_particle_once_for_uniform_weights(method: str)
 
     # One pointer per stratum, so with equal weights each particle is drawn exactly once
     assert sorted(localizer.particles[0]) == list(range(NUM_PARTICLES))
+
 
 def test_low_variance_and_systematic_return_same_indices_with_same_seed():
     weights = np.array([0.4, 0.3, 0.1, 0.05, 0.05, 0.02, 0.02, 0.02, 0.02, 0.02])

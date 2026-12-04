@@ -40,7 +40,6 @@ class ParticleFilterLocalizer:
     4. ESTIMATE: Compute weighted mean for state estimate
     """
 
-    
     # Resampling method constants
     RESAMPLE_MULTINOMIAL = 'multinomial'
     RESAMPLE_SYSTEMATIC = 'systematic'
@@ -61,8 +60,7 @@ class ParticleFilterLocalizer:
         yaw_rate_noise: Standard deviation of yaw rate noise [deg/s]
         obsrv_x_noise: Standard deviation of x observation noise [m]
         obsrv_y_noise: Standard deviation of y observation noise [m]
-       resampling_method: One of 'multinomial', 'systematic', 'stratified',
-                           or 'low_variance' (alias for 'systematic')
+        resampling_method: One of 'multinomial', 'systematic', 'stratified', or 'low_variance' (alias for 'systematic')
         resample_threshold: Threshold for effective sample size ratio (0-1)
         color: Color for drawing particles and uncertainty ellipse
         """
@@ -208,7 +206,6 @@ class ParticleFilterLocalizer:
         # Reset weights to uniform
         self.weights = np.ones(self.num_particles) / self.num_particles
 
-    
     def _resample_systematic(self):
         """
         Systematic resampling.
@@ -223,6 +220,9 @@ class ParticleFilterLocalizer:
 
         # Compute cumulative sum of weights
         cumsum = np.cumsum(self.weights)
+
+        # Guard against floating-point sum ending slightly below 1.0
+        cumsum[-1] = 1.0
 
         # Generate evenly spaced points with single random offset
         positions = (np.arange(self.num_particles) + np.random.random()) / self.num_particles
@@ -248,11 +248,15 @@ class ParticleFilterLocalizer:
         Divides [0, 1) into N equal strata [i/N, (i+1)/N) and draws one
         independent random number r_i in [0, 1) per stratum, placing the
         i-th position at (i + r_i) / N along the cumulative weights.
-        Each stratum gets exactly one sample.
+        Each stratum gets exactly one sample.Its variance is lower than
+        multinomial resampling, but can be higher than systematic
+        resampling because each stratum draws its own random offset.
         """
 
         # Compute cumulative sum of weights
         cumsum = np.cumsum(self.weights)
+        
+        # Guard against floating-point sum ending slightly below 1.0
         cumsum[-1] = 1.0
 
         # Generate one independent random position inside each stratum [i/N, (i+1)/N)
@@ -454,4 +458,3 @@ class ParticleFilterLocalizer:
         """
         
         return self._compute_effective_sample_size()
-
