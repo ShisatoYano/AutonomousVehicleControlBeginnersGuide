@@ -17,6 +17,8 @@ A kd-tree [1] avoids most of these distances by sorting the points in space firs
 
 **Run it** from the repository root: `python src/simulations/perception/point_cloud_search/search_nearest_neighbor_kd_tree.py` for the nearest point, and `python src/simulations/perception/point_cloud_search/search_neighbor_points_kd_tree.py` for the points within a radius ([code on GitHub](/src/simulations/perception/point_cloud_search))
 
+In the radius search, a dashed red circle marks the search radius around each target point. Green lines connect the target to the source points within its circle.
+
 ## Theory
 
 The symbols follow [Notation and Units](../NOTATION.md). The source points are $\mathbf{p}_1, \dots, \mathbf{p}_n$, each with $k$ coordinates in m; a 2D LiDAR gives $k = 2$, which the figures use. The query point is $\mathbf{q}$ (the "target point" of the code). $p_j$ and $q_j$ are the coordinates of $\mathbf{p}$ and $\mathbf{q}$ on axis $j$, counted from 0: $j = 0$ is $x$ and $j = 1$ is $y$.
