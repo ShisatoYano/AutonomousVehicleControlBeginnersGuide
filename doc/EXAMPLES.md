@@ -184,6 +184,11 @@ Samples many input sequences, weights them by cost, and shows all evaluated traj
 Author: Erwin Lejeune  
 ![](../src/simulations/path_tracking/mppi_path_tracking/mppi_path_tracking.gif)  
 
+### PID Steering Control Path Tracking
+Controls lateral and heading errors with PID steering feedback  
+Author: Lenin Mookiah  
+![](../src/simulations/path_tracking/pid_path_tracking/pid_path_tracking.gif)  
+
 ### Pure Pursuit Path Tracking
 Steers toward a look-ahead point on the course  
 Author: Shisato Yano  
