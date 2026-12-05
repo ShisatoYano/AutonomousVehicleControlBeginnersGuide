@@ -98,6 +98,19 @@ With these symbols, the EKF prediction is $\bar{P}_t = F P_{t-1} F^\top + G Q G^
 | $\boldsymbol{\varepsilon}_{i,k}$, $\Sigma$ | Noise added to a sample, and its covariance | `epsilon`, `Sigma` |
 | $\lambda$ | Temperature of the MPPI weights | `param_lambda` |
 
+## Path planning
+
+| Symbol | Meaning | Unit |
+|---|---|---|
+| $n$, $n'$ | A node of the search graph (a free cell of the grid), and one of its neighbors | - |
+| $c(n, n')$ | Cost of the move from $n$ to $n'$ | cells |
+| $g(n)$ | Cost of the cheapest path found so far from the start to $n$ | cells |
+| $h(n)$ | Heuristic: estimated cost from $n$ to the goal. Not the observation model $h(\mathbf{x})$ of [Estimation](#estimation) | cells |
+| $h^*(n)$ | True cost of the cheapest path from $n$ to the goal | cells |
+| $f(n)$ | Priority of $n$ in the search, $g(n) + w\,h(n)$ | cells |
+| $w$ | Weight of the heuristic in weighted A* | - |
+| $C$, $C^*$ | Cost of the path found, and of a shortest path | cells |
+
 ## Frames
 
 | Frame | Origin and axes |
