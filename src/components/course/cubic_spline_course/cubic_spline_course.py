@@ -48,6 +48,9 @@ class CubicSplineCourse:
             self.y_array.append(y)
             self.yaw_array.append(cubic_spline.calc_yaw_angle(base_point))
             self.curvature_array.append(cubic_spline.calc_curvature(base_point))
+
+        self.x_array = np.asarray(self.x_array, dtype=float)
+        self.y_array = np.asarray(self.y_array, dtype=float)
         
         self.target_speed_mps = target_speed_kmph / 3.6
         self.speed_array = [self.target_speed_mps for _ in self.x_array]
@@ -92,12 +95,19 @@ class CubicSplineCourse:
         vehicle_pos_x_m = state.get_x_m()
         vehicle_pos_y_m = state.get_y_m()
 
-        diff_x_array = [vehicle_pos_x_m - point_x_m for point_x_m in self.x_array]
-        diff_y_array = [vehicle_pos_y_m - point_y_m for point_y_m in self.y_array]
+        # Subclasses such as LineArcCourse may build x_array/y_array as lists
+        # without calling CubicSplineCourse.__init__(); convert once on first use.
+        if not isinstance(self.x_array, np.ndarray):
+            self.x_array = np.asarray(self.x_array, dtype=float)
+        if not isinstance(self.y_array, np.ndarray):
+            self.y_array = np.asarray(self.y_array, dtype=float)
+
+        diff_x_array = vehicle_pos_x_m - self.x_array
+        diff_y_array = vehicle_pos_y_m - self.y_array
         diff_array = np.hypot(diff_x_array, diff_y_array)
 
         nearest_index = np.argmin(diff_array)
-        
+
         return nearest_index
 
     def calculate_distance_from_point(self, state, point_index):
