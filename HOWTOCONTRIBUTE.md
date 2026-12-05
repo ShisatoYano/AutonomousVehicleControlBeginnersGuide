@@ -151,7 +151,7 @@ If your PR does one part of an issue labeled `multiple PRs` (for example one sec
 
 Use a closing keyword ("Closes", "Fixes", "Resolves" and their other forms) followed by an issue number only in the "Closes #123" line of the description. Don't write one in a commit message, or inside a quote or an explanation in the description: GitHub closes the issue when the PR is merged in both cases, even an issue you meant to keep open with "Part of #123". To mention an issue anywhere else, write only its number, for example "follows up #123".  
 
-"How I checked it works" and, for a change to code under `src/`, the images are required: the `PR_Evidence` check fails without them, and the review starts once they are there. Editing the description runs the check again. If a change under `src/` has nothing to show (for example a docstring only), say why under "Images", and the maintainer adds the `no images needed` label.  
+"How I checked it works" and, for a change to code under `src/`, the images are required: the `PR_Evidence` check fails without them, and the review starts once they are there. Editing the description runs the check again. A change of only docstrings and comments in existing files under `src/` doesn't need images: the check compares the code before and after without them. If another change under `src/` has nothing to show (for example type hints only), say why under "Images", and the maintainer adds the `no images needed` label.  
 
 After you submitted your PR, each unit tests is executed automatically by GitHub Actions. If an error occurred and unit tests failed, please investigate the reason and fix it. After all tests passed and any problems were not found by code review, I will allow you to merge your PR into main branch.  
 
