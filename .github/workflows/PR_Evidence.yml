@@ -3,7 +3,8 @@ name: PR_Evidence
 # Checks that the PR description shows how the change was checked, has images when it
 # changes code under src/ (see HOWTOCONTRIBUTE.md, Step 4), and doesn't close an issue that
 # is done in several PRs (label "multiple PRs"). It also checks that the PR refers to an issue
-# assigned to its author (see "Claim an issue before you start" in HOWTOCONTRIBUTE.md).
+# assigned to its author (see "Claim an issue before you start" in HOWTOCONTRIBUTE.md), and that
+# no commit message closes an issue that the description doesn't close.
 # pull_request_target runs without the approval that first-time contributors' PRs need.
 # It is safe only because this job never checks out or runs the PR's code: keep it that way.
 # On failure it tells the author why in one PR comment, updated on each run, so it needs
@@ -117,7 +118,81 @@ jobs:
                     return True
             return False
 
-        for issue in open("multi_pr_issues.txt").read().split():
+        # What GitHub acts on when a PR is merged or a commit reaches main, also inside a quote:
+        # a closing keyword, an optional colon, then "#N", "owner/repo#N" or the URL of an issue
+        closing = re.compile(
+            r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+"
+            r"(?:(?P<repo>[\w.-]+/[\w.-]+)?#|https://github\.com/(?P<url_repo>[\w.-]+/[\w.-]+)/issues/)"
+            r"(?P<number>\d+)\b", flags=re.I)
+
+        def closed_issues(text):
+            # References to other repositories are left out
+            numbers = [m.group("number") for m in closing.finditer(text)
+                       if (m.group("repo") or m.group("url_repo") or os.environ["GH_REPO"]).lower()
+                       == os.environ["GH_REPO"].lower()]
+            return list(dict.fromkeys(numbers))
+
+        def read_commits():
+            # The API returns at most 250 commits of a PR. The messages are untrusted text, read as data
+            result = subprocess.run(
+                ["gh", "api", "--paginate", f"repos/{os.environ['GH_REPO']}/pulls/{os.environ['PR_NUMBER']}/commits",
+                 "--jq", ".[] | {sha, message: .commit.message}"], capture_output=True, text=True)
+            if result.returncode != 0:
+                print(result.stderr, file=sys.stderr)
+                return None
+            return [json.loads(line) for line in result.stdout.splitlines() if line.strip()]
+
+        issues_read = {}
+
+        def read_issue(number):
+            # None when there is no such issue, {} when it couldn't be read or after 20 API calls
+            if number not in issues_read:
+                if len(issues_read) >= 20:
+                    return {}
+                result = subprocess.run(["gh", "api", f"repos/{os.environ['GH_REPO']}/issues/{number}"],
+                                        capture_output=True, text=True)
+                if result.returncode == 0:
+                    issues_read[number] = json.loads(result.stdout)
+                else:
+                    print(result.stderr, file=sys.stderr)
+                    issues_read[number] = None if "HTTP 404" in result.stderr else {}
+            return issues_read[number]
+
+        multi_pr_issues = open("multi_pr_issues.txt").read().split()
+        closed_by_description = closed_issues(body)
+        commits = read_commits()
+        if commits is None:
+            errors.append(
+                "Couldn't read the commits of this PR to check their messages. "
+                "Please edit the description in a while to run this check again."
+            )
+        closing_commits = []
+        for commit in commits or []:
+            closed = []
+            for number in closed_issues(commit["message"]):
+                if number in closed_by_description:
+                    continue
+                issue = read_issue(number)
+                # GitHub closes only issues: a PR number or a number that doesn't exist does nothing
+                if issue is None or "pull_request" in issue:
+                    continue
+                closed.append(number)
+                if (any(label["name"] == "multiple PRs" for label in issue.get("labels", []))
+                        and number not in multi_pr_issues):
+                    multi_pr_issues.append(number)
+            if closed:
+                closing_commits.append((commit["sha"][:7], closed))
+        # Only the first 10, to keep the PR comment short
+        for sha, closed in closing_commits[:10]:
+            errors.append(
+                f"Commit {sha} closes " + ", ".join(f"#{n}" for n in closed) + ", but the description doesn't. "
+                "Remove the keyword from the commit message (for example with `git commit --amend` "
+                "or an interactive rebase) and force-push, or rephrase it."
+            )
+        if len(closing_commits) > 10:
+            errors.append(f"{len(closing_commits) - 10} more commits close issues that the description doesn't.")
+
+        for issue in multi_pr_issues:
             errors.append(
                 f"#{issue} is done in several PRs, so merging this PR must not close it: "
                 f'write "Part of #{issue}" instead of "Closes", "Fixes" or "Resolves #{issue}". '
@@ -189,7 +264,8 @@ jobs:
                 print("::warning::Couldn't update the PR comment: " + " ".join(result.stderr.split()))
             return result
 
-        # Only fixed text, issue numbers and the author's login go into the comment, never the PR body
+        # Only fixed text, issue numbers, short commit SHAs and the author's login go into the comment,
+        # never the PR body or a commit message
         marker = "<!-- pr-evidence -->"
         repo, number = os.environ["GH_REPO"], os.environ["PR_NUMBER"]
         if errors:
