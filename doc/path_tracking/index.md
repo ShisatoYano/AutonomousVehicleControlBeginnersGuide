@@ -12,6 +12,7 @@ Path tracking algorithms in Python: generate a smooth course with cubic splines,
 - [4.2 Pure Pursuit](/doc/path_tracking/pure_pursuit.md): [`pure_pursuit_path_tracking`](/src/simulations/path_tracking/pure_pursuit_path_tracking), [`adaptive_pure_pursuit_path_tracking`](/src/simulations/path_tracking/adaptive_pure_pursuit_path_tracking)
 - [4.3 Stanley](/doc/path_tracking/stanley.md): [`stanley_path_tracking`](/src/simulations/path_tracking/stanley_path_tracking)
 - [4.4 Rear wheel feedback](/doc/path_tracking/rear_wheel_feedback.md): [`rear_wheel_feedback_tracking`](/src/simulations/path_tracking/rear_wheel_feedback_tracking)
+- Speed profile from the course's curvature: [`curvature_speed_profile`](/src/simulations/path_tracking/curvature_speed_profile)
 
 ## The system so far
 
