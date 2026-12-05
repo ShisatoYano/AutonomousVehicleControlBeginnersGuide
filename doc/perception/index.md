@@ -10,6 +10,7 @@ Object detection from a LiDAR point cloud in Python: search for neighboring poin
 
 - [9.1 Nearest neighbor search with a kd-tree](/doc/perception/kd_tree.md): [`point_cloud_search`](/src/simulations/perception/point_cloud_search)
 - 9.2 Rectangle fitting: [`point_cloud_rectangle_fitting`](/src/simulations/perception/point_cloud_rectangle_fitting)
+- 9.3 Line fitting with RANSAC: [`ransac_line_fitting`](/src/simulations/perception/ransac_line_fitting)
 
 ## The system so far
 
