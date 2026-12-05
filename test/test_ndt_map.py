@@ -13,6 +13,7 @@ import pytest
 
 sys.path.append(str(Path(__file__).absolute().parent) + "/../src/components/mapping/ndt")
 from ndt_map import NdtMap
+from ndt_grid import NdtGrid
 
 
 def create_ndt_map(min_points_num: int = 3) -> NdtMap:
@@ -22,7 +23,7 @@ def create_ndt_map(min_points_num: int = 3) -> NdtMap:
                   center_x_m=0.0, center_y_m=0.0, min_points_num=min_points_num)
 
 
-def grid_at(ndt_map: NdtMap, vector_index: int):
+def grid_at(ndt_map: NdtMap, vector_index: int) -> NdtGrid:
     return ndt_map.map.get_grid_data(vector_index)
 
 
@@ -99,6 +100,19 @@ def test_later_update_with_fewer_points_does_not_replace_cell() -> None:
     assert grid.mean_y_m == pytest.approx(0.525)
 
 
+def test_later_update_with_same_number_of_points_replaces_cell() -> None:
+    ndt_map = create_ndt_map()
+
+    ndt_map.update_map([0.1, 0.2, 0.3], [0.2, 0.4, 0.6])
+    ndt_map.update_map([0.5, 0.6, 0.7], [0.3, 0.5, 0.7])
+
+    grid = grid_at(ndt_map, 55)
+    assert grid.points_num == 3
+    assert grid.mean_x_m == pytest.approx(0.6)
+    assert grid.mean_y_m == pytest.approx(0.5)
+    np.testing.assert_allclose(grid.covariance, [[0.01, 0.02], [0.02, 0.04]])
+
+
 def test_later_update_with_more_points_replaces_cell() -> None:
     ndt_map = create_ndt_map()
 
@@ -144,15 +158,15 @@ def test_each_cell_stores_its_own_normal_distribution() -> None:
     ndt_map.update_map([0.2, 0.4, 0.8, 2.5, 2.6, 2.9],
                        [0.3, 0.6, 0.9, -1.5, -1.2, -1.9])
 
-    lower_left = grid_at(ndt_map, 55)
-    assert lower_left.points_num == 3
-    assert lower_left.mean_x_m == pytest.approx((0.2 + 0.4 + 0.8) / 3)
-    assert lower_left.mean_y_m == pytest.approx((0.3 + 0.6 + 0.9) / 3)
+    cell_55 = grid_at(ndt_map, 55)
+    assert cell_55.points_num == 3
+    assert cell_55.mean_x_m == pytest.approx((0.2 + 0.4 + 0.8) / 3)
+    assert cell_55.mean_y_m == pytest.approx((0.3 + 0.6 + 0.9) / 3)
 
-    upper_right = grid_at(ndt_map, 37)
-    assert upper_right.points_num == 3
-    assert upper_right.mean_x_m == pytest.approx((2.5 + 2.6 + 2.9) / 3)
-    assert upper_right.mean_y_m == pytest.approx((-1.5 - 1.2 - 1.9) / 3)
+    cell_37 = grid_at(ndt_map, 37)
+    assert cell_37.points_num == 3
+    assert cell_37.mean_x_m == pytest.approx((2.5 + 2.6 + 2.9) / 3)
+    assert cell_37.mean_y_m == pytest.approx((-1.5 - 1.2 - 1.9) / 3)
 
     # every other cell stays empty
     for index in range(ndt_map.map.all_grids_num):
