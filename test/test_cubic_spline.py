@@ -40,3 +40,9 @@ def test_position_outside_range():
 
     assert spline.calculate_position(-0.5) is None
     assert spline.calculate_position(3.5) is None
+
+
+def test_repeated_x_points_raise_value_error():
+    # Equal x points give a zero interval, which would divide by zero in the coefficients
+    with pytest.raises(ValueError, match="strictly ascending"):
+        CubicSpline([0.0, 1.0, 1.0, 2.0], [0.0, 1.0, 1.0, 0.0])

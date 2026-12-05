@@ -18,13 +18,13 @@ class CubicSpline:
     def __init__(self, x_points, y_points):
         """
         Constructor
-        x_points: List of x coordinate points. This must be stored in ascending order.
+        x_points: List of x coordinate points. This must be stored in strictly ascending order.
         y_points: List of y coordinate points.
         """
-        
+
         h = np.diff(x_points)
-        if np.any(h < 0):
-            raise ValueError("X coordinate points must be stored in ascending order")
+        if np.any(h <= 0):
+            raise ValueError("X coordinate points must be stored in strictly ascending order")
         
         self.a, self.b, self.c, self.d = [], [], [], []
         self.x_points = x_points
