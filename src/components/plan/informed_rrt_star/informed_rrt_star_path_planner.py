@@ -23,6 +23,31 @@ sys.path.append(abs_dir_path + relative_path + "common")
 from save_gif import is_save_gif_enabled
 from matrix_lib import rot_mat_22
 class InformedRrtStarPathPlanner:
+    """
+    Informed RRT* path planner on an occupancy grid.
+
+    The search is RRT*: each iteration samples a point, extends the tree from
+    its nearest node by at most step_size, connects the new node to the
+    cheapest parent among the nodes near it, and rewires those nodes through
+    it when that makes them cheaper (see search()).
+
+    Informed RRT* changes only where the points are sampled (see
+    sample_informed()). Until a path to the goal is found, points are sampled
+    uniformly over the whole map, as in RRT*. Once a path of cost c_best [m]
+    is found, a point x can only be on a shorter path if
+    |x - start| + |x - goal| <= c_best, so new points are sampled only inside
+    this ellipse, whose foci are the start and the goal. Each better path
+    shrinks the ellipse, so the samples focus on the region that can still
+    improve the path, and the path converges faster than with RRT*.
+
+    The search always runs all max_iterations iterations; it doesn't stop at
+    the first path found.
+
+    Reference: J. D. Gammell, S. S. Srinivasa and T. D. Barfoot,
+    "Informed RRT*: Optimal Sampling-based Path Planning Focused via Direct
+    Sampling of an Admissible Ellipsoidal Heuristic", IROS 2014.
+    """
+
     def __init__(
         self,
         start,
@@ -37,6 +62,47 @@ class InformedRrtStarPathPlanner:
         goal_sample_rate=0.05,
         visualize_live=False,
     ):
+        """
+        Initialize the Informed RRT* planner, then run the search and
+        visualize it.
+        Args:
+            start: (x, y) tuple for the start position in world coordinates [m].
+            goal: (x, y) tuple for the goal position in world coordinates [m].
+            map_file: Path to the occupancy grid saved as a json file (a 2D
+                list, rows along y). In the grid, 0 is a free cell and a
+                non-zero value is an obstacle.
+            x_lim: MinMax of the grid's x range in world coordinates [m]. The
+                cell size is derived from it, so this is required even though
+                it defaults to None: resolution = (x_max - x_min) / columns.
+                Before the first path is found, points are sampled over this
+                range.
+            y_lim: MinMax of the grid's y range in world coordinates [m], also
+                required. Cells are assumed square, so the same resolution is
+                reused on y.
+            path_filename: Path of the json file the sparse path (at most 50
+                points of the best path) is written to after the search.
+                Nothing is written when no path to the goal is found. When a
+                path is found it is required: save_path() calls Path() on it,
+                which raises TypeError on None.
+            gif_name: Path of the gif file the search animation is saved to.
+                When it is None there is no animation. With a path the
+                animation is shown with plt.show(), and written to that path
+                only when --save-gif is on the command line
+                (common/save_gif.py). Not used when visualize_live is True.
+            max_iterations: Number of iterations of the search [-]. Each one
+                draws one sample, and all of them are run even after a path
+                is found, to keep improving it.
+            step_size: Maximum distance from the nearest node to a new node
+                [m]. It is also the distance at which a node connects to the
+                goal: a new node within step_size of the goal, with a
+                collision-free line to it, gives a path to the goal.
+            goal_sample_rate: Probability of sampling the goal position [-],
+                as in RrtPathPlanner. It is stored but currently unused:
+                sample_informed() never samples the goal directly.
+            visualize_live: If True, the tree, the ellipse and the best path
+                are drawn in a window every 20 iterations while searching,
+                and no gif animation is made afterwards.
+        """
 
         self.start = start
         self.goal = goal
@@ -103,6 +169,15 @@ class InformedRrtStarPathPlanner:
         ]
 
     def get_rewire_radius(self, n):
+        """
+        Radius of the neighborhood used to choose a parent and to rewire [m].
+        It shrinks as the tree grows: radius = 30 * sqrt(log(n) / n), for
+        example about 6.4 m with 100 nodes and 2.5 m with 1000 nodes.
+        Args:
+            n: Number of nodes in the tree [-].
+        Returns:
+            The radius [m].
+        """
         return 30.0 * np.sqrt(np.log(n) / n)
 
     def extend(self, nearest, rnd):
@@ -114,6 +189,35 @@ class InformedRrtStarPathPlanner:
 
 
     def sample_informed(self, c_best):
+        """
+        Sample a point, inside the informed ellipse once a path is found.
+
+        Before a path is found (c_best is infinite), the point is uniform over
+        the map's x and y ranges.
+
+        After that, the point is uniform inside the ellipse of all points x
+        with |x - start| + |x - goal| <= c_best:
+        - c_min = |goal - start| is the straight-line distance, the lowest
+          cost any path can have.
+        - The semi-major axis is a = c_best / 2, along the line from the start
+          to the goal, and the semi-minor axis is
+          b = sqrt(c_best^2 - c_min^2) / 2. The closer c_best gets to c_min,
+          the thinner the ellipse.
+        - A point is drawn uniformly in the unit disk, as radius r = sqrt(u)
+          with u uniform in [0, 1] (the square root keeps points from
+          crowding the center) and angle phi uniform in [0, 2*pi).
+        - It is scaled by a and b to the ellipse, rotated by the angle of the
+          line from the start to the goal, and moved to the midpoint of the
+          start and the goal.
+        The point can fall outside the map or on an obstacle. It only sets
+        the direction in which the tree is extended: search() drops a new node
+        whose line from its nearest node leaves the map or hits an obstacle.
+        Args:
+            c_best: Cost of the best path to the goal found so far [m], or
+                float('inf') before a path is found.
+        Returns:
+            (x, y) tuple of the sampled point in world coordinates [m].
+        """
         c_min = np.linalg.norm(np.array(self.start) - np.array(self.goal))
         if c_best < float('inf'):
            
