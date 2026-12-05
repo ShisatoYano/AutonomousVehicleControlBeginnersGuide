@@ -50,7 +50,8 @@ def main():
     
     # set simulation parameters
     x_lim, y_lim = MinMax(-30, 30), MinMax(-30, 30)
-    vis = GlobalXYVisualizer(x_lim, y_lim, TimeParameters(span_sec=20))
+    gif_path = str(Path(__file__).absolute().with_suffix(".gif"))
+    vis = GlobalXYVisualizer(x_lim, y_lim, TimeParameters(span_sec=20), gif_name=gif_path)
 
     # create obstacle instances
     obst_list = ObstacleList()
