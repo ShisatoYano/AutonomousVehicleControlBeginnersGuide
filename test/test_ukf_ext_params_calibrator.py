@@ -39,11 +39,13 @@ def observation(state: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
     return np.array([[sensor_tf[0, 2]], [sensor_tf[1, 2]], [asin(sensor_tf[1, 0])]])
 
 
-def expected_update(calibrator: UkfExtParamsCalibrator):
+def expected_update(calibrator: UkfExtParamsCalibrator) -> tuple[
+        npt.NDArray[np.float64], npt.NDArray[np.float64], npt.NDArray[np.float64]]:
     """
     Compute the UKF update by hand: the predicted observation, the innovation
     covariance and the cross covariance all come from the same sigma points of
-    (pred_state, pred_cov). Return the Kalman gain, the state and the covariance.
+    (pred_state, pred_cov). Return the Kalman gain (3x3), the updated state
+    (3x1) and the updated covariance (3x3).
     """
     n = calibrator.DIM_NUM
     alpha, beta, kappa = calibrator.ALPHA, calibrator.BETA, calibrator.KAPPA
