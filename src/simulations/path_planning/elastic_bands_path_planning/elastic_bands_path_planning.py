@@ -6,7 +6,6 @@ Description: Smooths an A* path by treating it as an elastic band pushed away fr
 Author: Erwin Lejeune
 """
 
-import numpy as np
 import sys
 import json
 from pathlib import Path
