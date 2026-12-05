@@ -33,4 +33,6 @@ def test_long_course_keeps_full_speed_before_deceleration():
 
     assert len(speeds) >= 100
     assert speeds[len(speeds) - 101] == pytest.approx(20 / 3.6)
+    # the deceleration starts at index 100, 100 points before the end
+    assert speeds[100] == pytest.approx(19.8 / 3.6)
     assert speeds[-1] == pytest.approx(0.0)
