@@ -7,12 +7,13 @@ For questions and ideas, please use [Discussions](https://github.com/ShisatoYano
 ## Supported Python versions
 
 The project supports every Python version that has not reached its end of life,
-so learners can use the interpreter that ships with their OS. The Linux and
-Windows CI workflows run the test suite on every supported version. The macOS
-workflow runs it on the oldest and newest versions for pull requests and pushes
-to main, and on every supported version once a week and when started by hand.
-The macOS and Windows workflows don't run when a change touches only `doc/` or
-Markdown files.
+so learners can use the interpreter that ships with their OS. To keep the
+checks of a pull request quick, they run the test suite on Linux with the
+oldest and the two newest versions, and on Windows with the newest one. After a
+merge, main is tested on Linux with every supported version and on Windows with
+the newest one. Once a week, and when started by hand, the Linux, Windows and
+macOS workflows test every supported version. The Windows workflow doesn't run
+for a pull request or a push that touches only `doc/` or Markdown files.
 
 | Role | Version | Used by |
 |---|---|---|
