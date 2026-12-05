@@ -46,7 +46,7 @@ jobs:
       run: |
         # Saved to a file and read by Python, never expanded into the script, since the body is untrusted text
         gh api "repos/$GH_REPO/pulls/$PR_NUMBER" > pull_request.json
-        gh api "repos/$GH_REPO/pulls/$PR_NUMBER/files" --paginate --jq '.[].filename' > changed_files.txt
+        gh api "repos/$GH_REPO/pulls/$PR_NUMBER/files" --paginate --jq '.[] | {filename, status}' > changed_files.jsonl
         gh api graphql -F owner="${GH_REPO%/*}" -F name="${GH_REPO#*/}" -F number="$PR_NUMBER" -f query='
           query($owner: String!, $name: String!, $number: Int!) {
             repository(owner: $owner, name: $name) { pullRequest(number: $number) {
@@ -55,11 +55,13 @@ jobs:
           }' --jq '.data.repository.pullRequest.closingIssuesReferences.nodes[]
                   | select(any(.labels.nodes[]; .name == "multiple PRs")) | .number' > multi_pr_issues.txt
         python3 - <<'EOF'
+        import ast
         import json
         import os
         import re
         import subprocess
         import sys
+        import urllib.parse
 
         pull_request = json.load(open("pull_request.json"))
         # The "if:" above reads the payload, which a rerun reuses: check the current state before any comment is written
@@ -68,8 +70,52 @@ jobs:
             sys.exit(0)
         labels = {label["name"] for label in pull_request["labels"]}
         body = re.sub(r"<!--.*?-->", "", pull_request["body"] or "", flags=re.S)
-        files = open("changed_files.txt").read().split()
+        files = [json.loads(line) for line in open("changed_files.jsonl") if line.strip()]
         errors = []
+
+        def read_file(path, sha):
+            # Read as data through the API and only parsed below, never checked out, imported or run
+            result = subprocess.run(
+                ["gh", "api", "-H", "Accept: application/vnd.github.raw+json",
+                 f"repos/{os.environ['GH_REPO']}/contents/{urllib.parse.quote(path)}?ref={sha}"],
+                capture_output=True)
+            if result.returncode != 0:
+                print(result.stderr.decode(errors="replace"), file=sys.stderr)
+                return None
+            return result.stdout
+
+        def code_without_docstrings(source):
+            tree = ast.parse(source)
+            for node in ast.walk(tree):
+                if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+                    first = node.body[0] if node.body else None
+                    if (isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant)
+                            and isinstance(first.value.value, str)):
+                        node.body = node.body[1:]
+            # Comments are not in the tree, and the dump has no line numbers
+            return ast.dump(tree)
+
+        def changes_code(files):
+            # False only when every changed src/ file differs in docstrings and comments alone.
+            # When in doubt the answer is True, so images are asked for as before
+            changed = [f for f in files if f["filename"].startswith("src/") and f["filename"].endswith(".py")]
+            # Each file costs two API calls
+            if len(changed) > 20:
+                return True
+            for f in changed:
+                if f["status"] != "modified":
+                    return True
+                before = read_file(f["filename"], pull_request["base"]["sha"])
+                after = read_file(f["filename"], pull_request["head"]["sha"])
+                if before is None or after is None:
+                    return True
+                try:
+                    if code_without_docstrings(before) != code_without_docstrings(after):
+                        return True
+                # The files are untrusted: one that can't be parsed counts as a code change
+                except (SyntaxError, ValueError, RecursionError, MemoryError):
+                    return True
+            return False
 
         for issue in open("multi_pr_issues.txt").read().split():
             errors.append(
@@ -84,11 +130,11 @@ jobs:
             if not checked or not checked.group(1).strip():
                 errors.append('Fill in "How I checked it works": the tests you ran and what you looked at.')
 
-            changes_code = any(f.startswith("src/") and f.endswith(".py") for f in files)
             has_image = re.search(r"!\[[^\]]*\]\(|<img\s|https://github\.com/user-attachments/assets/", body)
-            if changes_code and not has_image and "no images needed" not in labels:
+            if not has_image and "no images needed" not in labels and changes_code(files):
                 errors.append(
-                    "This PR changes code under src/, so add images or GIFs under \"Images\" "
+                    "This PR changes code under src/, not only docstrings or comments, "
+                    "so add images or GIFs under \"Images\" "
                     "(drag and drop them into the description): the demo GIF of a new simulation or algorithm, "
                     "or for a change to existing code, the last frame of one or two simulations that use it, "
                     "before and after your change. If your change doesn't change what the simulations do "

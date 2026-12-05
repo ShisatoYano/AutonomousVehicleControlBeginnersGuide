@@ -10,7 +10,7 @@
 - New component used by a simulation: the GIF or last frame of that simulation
 - Change to existing code (bug fix, improvement, refactoring): the last frame of one or two simulations that use it, before and after your change (for a refactoring, they should look the same)
 - Book text: a screenshot of the changed part of the built page (optional)
-- Docs, comments or tests only: not needed. If a change under src/ really has nothing to show (for example a docstring only), say why here, and the maintainer adds the "no images needed" label -->
+- Docs or tests only, or only docstrings and comments in existing files under src/: not needed. If another change under src/ really has nothing to show (for example type hints only), say why here, and the maintainer adds the "no images needed" label -->
 
 ## Book
 <!-- The book (doc/) explains much of the code. If this PR changes code that a book page describes, update that page here too: text, equations, figures and literalinclude names. -->
