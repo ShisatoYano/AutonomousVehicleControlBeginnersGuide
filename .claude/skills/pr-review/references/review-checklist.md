@@ -49,3 +49,11 @@ Points to check in a PR to this repository. Add new points here as they come up 
 - New dependencies in `requirements.txt` are well-known packages with the exact name (watch for look-alike names)
 - Changes to `.github/`, `Dockerfile`, `*.sh`, `*.bat` and `generate_*.py` get extra care: `generate_example_gallery.py` runs with write access after merge
 - Added files are what their extension says (a GIF is a GIF, a JSON file is data)
+
+## Sorting the findings
+
+- Sort each finding as `Before merge` (must be fixed before the PR is merged) or `Minor` (can go to a small issue after the merge)
+- A mistake in an equation, in the behavior of the algorithm, in a test or in an explanation as learning material is always `Before merge`
+- Examples of `Minor`: naming, the wording of a comment or docstring, cleanup that the main change doesn't depend on
+- When in doubt, choose `Before merge`
+- When only `Minor` findings are left, the PR can be approved and merged, and the rest goes to an issue labeled `good first issue`
