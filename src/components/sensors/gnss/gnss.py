@@ -14,8 +14,9 @@ class Gnss:
     def __init__(self, x_noise_std=0.5, y_noise_std=0.5, color='g'):
         """
         Constructor
-        x_noise_std: Standard deviation of position x noise
-        y_noise_std: Standard deviation of position y noise
+        x_noise_std: Standard deviation of position x noise sigma_x[m]
+        y_noise_std: Standard deviation of position y noise sigma_y[m]
+        See section 5.3: https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/sensors/index.html#gnss
         color: Color of drawing observed position point
         """
         
