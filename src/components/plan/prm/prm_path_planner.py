@@ -19,6 +19,7 @@ Author: Erwin Lejeune
 import numpy as np
 import heapq
 import json
+import math
 import matplotlib.pyplot as plt
 import matplotlib.animation as anm
 import sys
@@ -56,13 +57,11 @@ class PrmPathPlanner:
     def __init__(self, start, goal, map_file, *,
                  x_lim=None, y_lim=None,
                  path_filename=None, gif_name=None,
-                 n_samples=500, connect_radius=5.0,
-                 line_check_samples=20, seed=42):
+                 n_samples=500, connect_radius=5.0, seed=42):
         self.start = start
         self.goal = goal
         self.n_samples = n_samples
         self.connect_radius = connect_radius
-        self.line_check_samples = line_check_samples
 
         # Load grid
         self.grid = self._load_grid(map_file)
@@ -123,16 +122,69 @@ class PrmPathPlanner:
     def _is_free(self, world_point):
         """Check if a world-coordinate point falls on a free cell."""
         gx, gy = self._world_to_grid(world_point)
+        return self._is_cell_free(gx, gy)
+
+    def _is_cell_free(self, gx: int, gy: int) -> bool:
+        """Check if the cell (gx, gy) is inside the grid and free."""
         return (0 <= gx < self.cols and 0 <= gy < self.rows
                 and self.grid[gy, gx] == 0)
 
-    def _line_collision_free(self, p1, p2):
-        """Check if the straight line from p1 to p2 is collision-free."""
-        for i in range(self.line_check_samples + 1):
-            t = i / self.line_check_samples
-            x = p1[0] + t * (p2[0] - p1[0])
-            y = p1[1] + t * (p2[1] - p1[1])
-            if not self._is_free((x, y)):
+    def _line_collision_free(self, p1: tuple[float, float],
+                             p2: tuple[float, float]) -> bool:
+        """
+        Check if the straight line from p1 to p2 is collision-free.
+
+        Visits every grid cell the line passes through, in order from p1 to
+        p2 (Amanatides & Woo, "A Fast Voxel Traversal Algorithm for Ray
+        Tracing", 1987). Points sampled along the line would miss a line
+        that cuts only the corner of an occupied cell between two samples.
+        """
+        # Positions in cell units: cell (gx, gy) covers gx <= x < gx + 1
+        # and gy <= y < gy + 1
+        x1 = (p1[0] - self.x_min) / self.resolution
+        y1 = (p1[1] - self.y_min) / self.resolution
+        dx = (p2[0] - self.x_min) / self.resolution - x1
+        dy = (p2[1] - self.y_min) / self.resolution - y1
+        gx, gy = math.floor(x1), math.floor(y1)
+        step_x = 1 if dx > 0 else -1
+        step_y = 1 if dy > 0 else -1
+
+        # Along the line, t goes from 0 at p1 to 1 at p2.
+        # t_next_x: t where the line crosses the next vertical cell border
+        # t_cell_x: how much t grows while the line crosses one whole cell
+        # (and the same for y with horizontal borders)
+        if dx != 0:
+            t_next_x = (gx + (1 if dx > 0 else 0) - x1) / dx
+            t_cell_x = abs(1 / dx)
+        else:
+            t_next_x = t_cell_x = math.inf
+        if dy != 0:
+            t_next_y = (gy + (1 if dy > 0 else 0) - y1) / dy
+            t_cell_y = abs(1 / dy)
+        else:
+            t_next_y = t_cell_y = math.inf
+
+        if not self._is_cell_free(gx, gy):
+            return False
+        # Step into the next cell until the next border is beyond p2
+        while min(t_next_x, t_next_y) <= 1.0:
+            if t_next_x < t_next_y:
+                gx += step_x
+                t_next_x += t_cell_x
+            elif t_next_y < t_next_x:
+                gy += step_y
+                t_next_y += t_cell_y
+            else:
+                # The line goes exactly through a cell corner, so it also
+                # touches the two cells beside that corner
+                if not (self._is_cell_free(gx + step_x, gy)
+                        and self._is_cell_free(gx, gy + step_y)):
+                    return False
+                gx += step_x
+                gy += step_y
+                t_next_x += t_cell_x
+                t_next_y += t_cell_y
+            if not self._is_cell_free(gx, gy):
                 return False
         return True
 
