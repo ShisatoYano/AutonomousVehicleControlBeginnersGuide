@@ -40,7 +40,7 @@ class KdTree:
         scan_points_list: list of ScanPoint object from LiDAR/Radar
         """
 
-        self.root = self._build_tree(scan_points_list)
+        self.root = self._build_tree(list(scan_points_list))
         self.candidates_stack = []
         
     
