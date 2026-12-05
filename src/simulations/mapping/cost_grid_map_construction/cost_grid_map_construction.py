@@ -83,7 +83,6 @@ def main():
                            center_x_m=25.0, 
                            center_y_m=5.0,
                            max_cost=100.0,
-                           obstacle_cost=50.0,
                            free_cost=0.0)
     vehicle = FourWheelsVehicle(State(color=spec.color), spec,
                                 controller=pure_pursuit,

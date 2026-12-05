@@ -15,7 +15,14 @@ def create_cost_map():
     # 10[m] x 10[m] map with 1[m] grids, from (-5, -5) to (5, 5)
     return CostMap(width_m=10.0, height_m=10.0, resolution_m=1.0,
                    center_x_m=0.0, center_y_m=0.0,
-                   max_cost=5.0, obstacle_cost=3.0, free_cost=0.0)
+                   max_cost=5.0, free_cost=0.0)
+
+
+def create_cost_map_with_free_cost():
+    # same map, but free space costs 2.0 instead of 0.0
+    return CostMap(width_m=10.0, height_m=10.0, resolution_m=1.0,
+                   center_x_m=0.0, center_y_m=0.0,
+                   max_cost=5.0, free_cost=2.0)
 
 
 def test_two_points_in_same_grid_add_cost_twice():
@@ -78,6 +85,24 @@ def test_set_cost_below_free_cost_is_clamped_to_free_cost():
     cost_map.set_cost(0.5, 0.5, -10.0)
 
     assert cost_map.get_cost(0.5, 0.5) == 0.0
+
+
+def test_empty_grid_has_free_cost():
+    cost_map = create_cost_map_with_free_cost()
+
+    for index in range(cost_map.map.all_grids_num):
+        assert cost_map.map.get_grid_data(index).get_data() == 2.0
+    assert cost_map.get_cost(0.5, 0.5) == 2.0
+
+
+def test_grid_hit_once_adds_cost_on_top_of_free_cost():
+    cost_map = create_cost_map_with_free_cost()
+
+    cost_map.update_map([0.5], [0.5], cost_increment=1.0)
+
+    assert cost_map.get_cost(0.5, 0.5) == 3.0
+    # a grid that was not hit keeps free_cost
+    assert cost_map.get_cost(-0.5, -0.5) == 2.0
 
 
 def test_get_cost_outside_map_is_none():
