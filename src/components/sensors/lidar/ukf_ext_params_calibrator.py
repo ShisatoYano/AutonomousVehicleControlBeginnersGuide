@@ -72,7 +72,7 @@ class UkfExtParamsCalibrator:
         # for generating sigma points
         self.GAMMA = sqrt(DIM_LAMBDA)
     
-    def _generate_sigme_points(self, state, cov):
+    def _generate_sigma_points(self, state, cov):
         """
         Private function to generate sigma points
         state: state vector (lon, lat, yaw)
@@ -161,18 +161,18 @@ class UkfExtParamsCalibrator:
             obv_sigmas[2, i:i+1] = asin(sigma_tf[1, 0])
         return obv_sigmas
 
-    def _calculate_correlation_matrix(self, pred_state, pred_sigmas, pred_obv, pred_obv_sigmas):
+    def _calculate_correlation_matrix(self, pred_state, state_sigmas, pred_obv, pred_obv_sigmas):
         """
         Private function to calculate correlation matrix between system and observation
         pred_state: Predicted state vector (lon, lat, yaw)
-        pred_sigmas: motion predicted sigma points
+        state_sigmas: sigma points made from the predicted state and covariance, the same ones passed through the observation model
         pred_obv: Predicted observation vector (x, y, yaw)
-        pred_obv_sigmas: Predicted observation at each pigma points position
+        pred_obv_sigmas: Predicted observation at each sigma points position
         Return: correlation matrix between system and observation
         """
-        
-        sigmas_num = pred_sigmas.shape[1]
-        diff_state = pred_sigmas - pred_state[0:pred_sigmas.shape[0]]
+
+        sigmas_num = state_sigmas.shape[1]
+        diff_state = state_sigmas - pred_state[0:state_sigmas.shape[0]]
         diff_obv = pred_obv_sigmas - pred_obv[0:pred_obv_sigmas.shape[0]]
         corr_mat = np.zeros((diff_state.shape[0], diff_obv.shape[0]))
         for i in range(sigmas_num):
@@ -190,19 +190,19 @@ class UkfExtParamsCalibrator:
         last_cov = self.cov
 
         # predict state
-        sigmas = self._generate_sigme_points(last_state, last_cov)
+        sigmas = self._generate_sigma_points(last_state, last_cov)
         pred_sigmas = self._predict_sigmas_motion(sigmas)
         pred_state = (self.STATE_WEIGHTS @ pred_sigmas.T).T
         pred_cov = self._predict_covariance(pred_state, pred_sigmas, self.SYS_NOISE)
 
         # predict observation
-        sigmas = self._generate_sigme_points(pred_state, pred_cov)
-        pred_obv_sigmas = self._predict_sigmas_observation(sigmas, vehicle_odom_tf)
+        obv_state_sigmas = self._generate_sigma_points(pred_state, pred_cov)
+        pred_obv_sigmas = self._predict_sigmas_observation(obv_state_sigmas, vehicle_odom_tf)
         pred_obv = (self.STATE_WEIGHTS @ pred_obv_sigmas.T).T
         pred_obv_cov = self._predict_covariance(pred_obv, pred_obv_sigmas, self.OBV_NOISE)
 
         # update state
-        corr_mat = self._calculate_correlation_matrix(pred_state, pred_sigmas, pred_obv, pred_obv_sigmas)
+        corr_mat = self._calculate_correlation_matrix(pred_state, obv_state_sigmas, pred_obv, pred_obv_sigmas)
         kalman_gain = corr_mat @ np.linalg.inv(pred_obv_cov)
         obv_vec = np.array([[sensor_odom_tf[0, 2]], [sensor_odom_tf[1, 2]], [asin(sensor_odom_tf[1, 0])]])
         innovation = obv_vec - pred_obv
