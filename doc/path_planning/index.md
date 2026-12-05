@@ -1,14 +1,14 @@
 # Chapter 8: Planning a Route
 
 ```{note}
-This chapter is planned. This page lists what it will cover and the simulations that already exist for it.
+This chapter is being written. Section 8.1 has its theory; its code walkthrough, experiments and exercises are planned. The other sections are planned.
 ```
 
 Path planning algorithms for autonomous vehicles in Python: find a route from the start to the goal on a map with Dijkstra, A*, Hybrid A*, D*, RRT, RRT*, PRM and optimization-based and learning-based planners.
 
 ## Sections
 
-- 8.1 Graph search on a grid: Dijkstra, A*, bidirectional A*: [`dijkstra_path_planning`](/src/simulations/path_planning/dijkstra_path_planning), [`astar_path_planning`](/src/simulations/path_planning/astar_path_planning), [`astar_bidirectional_path_planning`](/src/simulations/path_planning/astar_bidirectional_path_planning)
+- [8.1 Graph search on a grid: Dijkstra, A*, bidirectional A*](/doc/path_planning/graph_search.md): [`dijkstra_path_planning`](/src/simulations/path_planning/dijkstra_path_planning), [`astar_path_planning`](/src/simulations/path_planning/astar_path_planning), [`astar_bidirectional_path_planning`](/src/simulations/path_planning/astar_bidirectional_path_planning)
 - 8.2 Search with the vehicle's motion: Hybrid A*: [`astar_hybrid_path_planning`](/src/simulations/path_planning/astar_hybrid_path_planning)
 - 8.3 Replanning: D*: [`dstar_path_planning`](/src/simulations/path_planning/dstar_path_planning)
 - 8.4 Sampling-based planning: PRM, RRT, RRT*, bidirectional RRT*, Informed RRT*: [`prm_path_planning`](/src/simulations/path_planning/prm_path_planning), [`rrt_path_planning`](/src/simulations/path_planning/rrt_path_planning), [`rrt_star_path_planning`](/src/simulations/path_planning/rrt_star_path_planning), [`rrt_star_bidirectional_path_planning`](/src/simulations/path_planning/rrt_star_bidirectional_path_planning), [`informed_rrt_star_path_planning`](/src/simulations/path_planning/informed_rrt_star_path_planning)
