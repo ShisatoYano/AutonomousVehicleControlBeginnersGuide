@@ -169,6 +169,11 @@ Pure Pursuit whose look-ahead distance shortens on sharp turns and lengthens on 
 Author: Erwin Lejeune  
 ![](../src/simulations/path_tracking/adaptive_pure_pursuit_path_tracking/adaptive_pure_pursuit_path_tracking.gif)  
 
+### Automatic Emergency Braking
+Brakes for a standing obstacle when LiDAR time to collision becomes unsafe  
+Author: Lenin Mookiah  
+![](../src/simulations/path_tracking/aeb_emergency_braking/aeb_emergency_braking.gif)  
+
 ### LQR (Linear Quadratic Regulator) Path Tracking
 Steering control that minimizes a quadratic cost of tracking error and control input  
 Author: Shisato Yano  
