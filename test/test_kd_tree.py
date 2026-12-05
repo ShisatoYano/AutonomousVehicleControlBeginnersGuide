@@ -47,6 +47,17 @@ def test_neighbor_points_within_r_match_brute_force(seed, points_num, r):
         assert sorted(map(id, found)) == sorted(map(id, expected))
 
 
+def test_build_keeps_input_order() -> None:
+    rng = np.random.default_rng(4)
+    points_num = 100
+    source_points = make_points(rng.random((points_num, 2)))
+    original_order = list(source_points)
+
+    KdTree(source_points)
+
+    assert list(map(id, source_points)) == list(map(id, original_order))
+
+
 def test_search_skips_subtrees(monkeypatch):
     rng = np.random.default_rng(3)
     points_num = 1000
