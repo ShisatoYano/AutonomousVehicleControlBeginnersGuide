@@ -1,5 +1,7 @@
 """
-Test of the constructor of MPCController with NumPy array weights
+Unit test of mpc_controller.py
+
+Author: jay23606
 """
 
 from pathlib import Path
