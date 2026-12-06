@@ -2,16 +2,24 @@
 discretization_error.py
 
 Figure of the measured discretization error of equation (4): the largest
-position error against the exact circle during one turn, for several time
-steps, on log-log axes
+distance from the exact position at the same time during one turn, for several
+time steps, on log-log axes. The update is the vehicle state of the
+simulation, imported from src/
 
 Author: Shisato Yano
 """
+
+import sys
+from pathlib import Path
 
 import numpy as np
 import matplotlib.pyplot as plt
 
 import figure_style as style
+
+COMPONENTS = Path(__file__).absolute().parents[3] / "src" / "components"
+sys.path.append(str(COMPONENTS / "state"))
+from state import State
 
 V = 5.0       # speed [m/s]
 OMEGA = 0.5   # yaw rate [rad/s]
@@ -20,17 +28,16 @@ TIME_STEPS = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0]  # [s]
 
 
 def max_error(dt: float) -> float:
-    """Largest distance between equation (4) for a = 0 and the exact circle, compared at the same times"""
-    x, y, theta = 0.0, 0.0, 0.0
+    """Largest distance between State.update() with a = 0 and the exact position on the circle at the same time"""
+    # 5 m/s (18 km/h) stays inside the speed limits of State, so they don't change the result
+    state = State(speed_mps=V)
     largest = 0.0
     for i in range(1, int(T / dt) + 1):
-        x += V * np.cos(theta) * dt
-        y += V * np.sin(theta) * dt
-        theta += OMEGA * dt
+        state.update(accel_mps2=0.0, yaw_rate_rps=OMEGA, time_s=dt)
         t = i * dt
         x_exact = V / OMEGA * np.sin(OMEGA * t)
         y_exact = V / OMEGA * (1 - np.cos(OMEGA * t))
-        largest = max(largest, np.hypot(x - x_exact, y - y_exact))
+        largest = max(largest, np.hypot(state.x_m - x_exact, state.y_m - y_exact))
     return largest
 
 

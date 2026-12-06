@@ -146,20 +146,20 @@ Given the state x_t = [x_t, y_t, θ_t, v_t] and the input u_t = [a_t, ω_t]
 - **The time step.** Within a step, the vehicle moves on a straight segment along $\theta_t$, while in reality it turns during the whole step. The error is small when the heading changes little in one step, that is when $\omega\,\Delta t$ is small:
 
   ```{figure} figures/discretization.svg
-  :alt: A circle of radius 10 m, the path of a vehicle at 5 m/s and 0.5 rad/s. The positions computed with a time step of 0.1 s stay close to the circle, while those computed with 1.0 s form a polygon that is shifted from it, by up to 5 m at the same time.
+  :alt: A circle of radius 10 m, the path of a vehicle at 5 m/s and 0.5 rad/s. The positions computed with a time step of 0.1 s stay close to the circle, while those computed with 1.0 s form a polygon whose points are up to 5 m from the exact positions at the same times.
 
-  One full turn at $v = 5$ m/s and $\omega = 0.5$ rad/s ($R = 10$ m), computed with (4). Compared at the same time, the computed position is at most 0.50 m from the circle with $\Delta t = 0.1$ s ($\omega\Delta t = 0.05$ rad), and at most 5.0 m with $\Delta t = 1.0$ s ($\omega\Delta t = 0.5$ rad).
+  One full turn at $v = 5$ m/s and $\omega = 0.5$ rad/s ($R = 10$ m), computed with (4). Compared with the exact position at the same time, the computed position is at most 0.50 m away with $\Delta t = 0.1$ s ($\omega\Delta t = 0.05$ rad), and at most 5.0 m with $\Delta t = 1.0$ s ($\omega\Delta t = 0.5$ rad).
   ```
 
-  Measuring this error for more time steps shows how it grows. The figure below compares (4) with $a = 0$, where it is the plain Euler method, with the exact circle of (2), at the same times during one turn:
+  Measuring this error for more time steps shows how it grows. The figure below runs the simulator's update `State.update()` with $a = 0$, where (4) is the plain Euler method, and compares it with the exact position on the circle of (2) at the same time, during one turn:
 
   ```{figure} figures/discretization_error.svg
-  :alt: A log-log plot of the largest position error against the time step, for seven time steps from 0.01 s to 1.0 s. The measured points lie on a straight line of slope one, on top of the dashed line v times delta t. The default time step of 0.1 s is marked, with an error of 0.5 m.
+  :alt: A log-log plot of the largest distance from the exact position at the same time against the time step, for seven time steps from 0.01 s to 1.0 s. The measured points lie on a straight line of slope one, on top of the dashed line v times delta t. The default time step of 0.1 s is marked, with an error of 0.5 m.
 
-  The largest position error of (4) against the exact circle during one turn, at $v = 5$ m/s and $\omega = 0.5$ rad/s ($R = 10$ m), for $\Delta t$ = 0.01, 0.02, 0.05, 0.1, 0.2, 0.5 and 1.0 s. The errors are 0.05, 0.10, 0.25, 0.50, 1.0, 2.5 and 5.0 m, the distance $v\,\Delta t$ driven in one step.
+  The largest distance of (4) from the exact position at the same time during one turn, at $v = 5$ m/s and $\omega = 0.5$ rad/s ($R = 10$ m), for $\Delta t$ = 0.01, 0.02, 0.05, 0.1, 0.2, 0.5 and 1.0 s. The errors are 0.05, 0.10, 0.25, 0.50, 1.0, 2.5 and 5.0 m, the distance $v\,\Delta t$ driven in one step.
   ```
 
-  The error is proportional to $\Delta t$: halving the time step halves the error, a first-order method. For this turn, the largest error equals the distance driven in one step, $v\,\Delta t$. With the default $\Delta t = 0.1$ s ($\omega\,\Delta t = 0.05$ rad), the vehicle is at most 0.5 m off the exact circle of radius 10 m during a full turn. A smaller $\Delta t$ reduces it at the cost of more steps ([Chapter 2](../simulator/index.md#limits)).
+  The error is proportional to $\Delta t$: halving the time step halves the error, a first-order method. For this turn, the largest error is the distance driven in one step, $v\,\Delta t$, to two digits. With the default $\Delta t = 0.1$ s ($\omega\,\Delta t = 0.05$ rad), the vehicle is at most 0.5 m from where it should be at that time during a full turn of radius 10 m. A smaller $\Delta t$ reduces it at the cost of more steps ([Chapter 2](../simulator/index.md#limits)).
 - **No slip means moderate speeds.** In a real car the tires slip sideways, more as the lateral acceleration $v^2 / R$ grows. The kinematic model is good at low speeds and gentle curves, and gets worse in fast, tight turns. [Chapter 14](../dynamic_vehicle_model/index.md) adds the tire slip with a dynamic model and compares the two.
 - **No limits in the model.** The equations allow any steering angle and any acceleration. A real vehicle has a maximum steering angle (so a minimum turning radius) and limited acceleration. The simulator clamps the speed between $-10$ km/h and $60$ km/h, and stops the vehicle below $0.5$ km/h; the steering limit is left to the controllers.
 - **Reverse driving.** The equations also hold for $v < 0$, driving backward. The simulator allows speeds down to $-10$ km/h.
