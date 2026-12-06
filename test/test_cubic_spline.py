@@ -48,6 +48,11 @@ def test_invalid_x_points_order_raises():
         CubicSpline([0.0, 2.0, 1.0], [0.0, 1.0, 2.0])
 
 
+def test_repeated_x_points_raise():
+    with pytest.raises(ValueError, match="strictly ascending"):
+        CubicSpline([0.0, 1.0, 1.0, 2.0], [0.0, 1.0, 1.0, 0.0])
+
+
 def test_calculate_position_passes_through_points():
     x = [0.0, 1.0, 2.0, 3.0]
     y = [1.0, 3.0, 2.0, 4.0]
