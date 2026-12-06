@@ -33,7 +33,7 @@ with $x, y$ in m, $\theta$ in rad, $v$ in m/s, $a$ in m/s² and $\omega$ in rad/
 
 ### The models with noise
 
-The motion model $f$ is the discrete-time model (4) of [Chapter 3](../vehicle_model/index.md#33-from-continuous-to-discrete-time), written from step $t-1$ to step $t$. The vehicle moves the distance $d = v\Delta t + \frac{1}{2} a \Delta t^2$ along its heading:
+The motion model $f$ is the discrete-time model (4) of [3.1](../vehicle_model/kinematic_bicycle_model.md#algorithm), written from step $t-1$ to step $t$. The vehicle moves the distance $d = v\Delta t + \frac{1}{2} a \Delta t^2$ along its heading:
 
 \begin{equation*}
 f(\mathbf{x}, \mathbf{u}) =
@@ -112,7 +112,7 @@ G =
 \end{bmatrix} \tag{9}
 \end{equation*}
 
-with $d = v\Delta t + \frac{1}{2} a \Delta t^2$. The column of $\theta$ in $F$ is where the model is nonlinear: a heading error $\Delta\theta$ moves the predicted position sideways by about $d\,\Delta\theta$. $f$ is linear in the input, so $G$ is the matrix $B(\theta)$ of Chapter 3.
+with $d = v\Delta t + \frac{1}{2} a \Delta t^2$. The column of $\theta$ in $F$ is where the model is nonlinear: a heading error $\Delta\theta$ moves the predicted position sideways by about $d\,\Delta\theta$. $f$ is linear in the input, so $G$ is the matrix $B(\theta)$ of [3.1](../vehicle_model/kinematic_bicycle_model.md#algorithm).
 
 ### Update
 
