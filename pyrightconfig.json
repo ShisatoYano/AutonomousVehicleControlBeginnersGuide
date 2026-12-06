@@ -13,6 +13,7 @@
     "src/components/control/stanley",
     "src/components/course/cubic_spline_course",
     "src/components/detection/l_shape_fitting",
+    "src/components/detection/ransac",
     "src/components/localization/kalman_filter",
     "src/components/localization/particle_filter",
     "src/components/mapping/binary",
@@ -89,6 +90,7 @@
     "src/simulations/perception/lidar_obstacle_sensing",
     "src/simulations/perception/point_cloud_rectangle_fitting",
     "src/simulations/perception/point_cloud_search",
+    "src/simulations/perception/ransac_line_fitting",
     "src/simulations/perception/sensor_auto_calibration"
   ]
 }
