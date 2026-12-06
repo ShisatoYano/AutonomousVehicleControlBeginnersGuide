@@ -8,7 +8,7 @@ Vehicle localization in Python with the Kalman filter, the extended Kalman filte
 
 ## Sections
 
-- 6.1 The Kalman filter in one dimension: [`kalman_filter_1d`](/src/simulations/localization/kalman_filter_1d)
+- 6.1 The Kalman filter in one dimension: [`kalman_filter_1d`](/src/simulations/localization/kalman_filter_1d), [`histogram_filter_1d`](/src/simulations/localization/histogram_filter_1d)
 - [6.2 Extended Kalman filter](/doc/localization/extended_kalman_filter.md): [`extended_kalman_filter_localization`](/src/simulations/localization/extended_kalman_filter_localization)
 - 6.3 Unscented Kalman filter: [`unscented_kalman_filter_localization`](/src/simulations/localization/unscented_kalman_filter_localization)
 - 6.4 Particle filter: [`particle_filter_localization`](/src/simulations/localization/particle_filter_localization)
