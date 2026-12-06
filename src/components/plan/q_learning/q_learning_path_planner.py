@@ -78,7 +78,8 @@ class QLearningPathPlanner:
         one [cells], and d is the straight-line distance to the goal [cells].
 
         Q update after each move, in train():
-            Q(s, a) <- Q(s, a) + alpha * (r + gamma * max_a' Q(s', a') - Q(s, a))
+            Q(s, a) <- Q(s, a)
+                       + alpha * (r + gamma * max_a' Q(s', a') - Q(s, a))
         without the gamma term when s' is the goal, since the episode ends.
 
         Args:
@@ -94,8 +95,8 @@ class QLearningPathPlanner:
                 required. Cells are assumed square, so the same resolution is
                 reused on y.
             path_filename: Path of the json file a sparse path (at most 20
-                grid waypoints as [row, col]) is written to. When it is None
-                nothing is written.
+                waypoints as [x, y] in world coordinates [m]) is written to.
+                When it is None nothing is written.
             gif_name: Path of the gif file the training animation is saved to.
                 When it is None there is no visualization at all. With a path
                 the animation is shown with plt.show(), and written to that
@@ -128,9 +129,10 @@ class QLearningPathPlanner:
                 along the shortest path found by breadth-first search
                 (shortest_path_bfs()): each action on that path gets
                 goal_reward / k, where k is the number of path cells from
-                that cell to the goal, both included. This lets
-                training on a large map find the goal quickly. The BFS path
-                is also the fallback when no episode reaches the goal.
+                that cell to the goal, both included. This lets training
+                on a large map find the goal quickly. The BFS path is also
+                the fallback when neither an episode nor the greedy policy
+                after training reaches the goal.
             seed: Seed of the random generator used for exploration and tie
                 breaking, so a run can be repeated [-].
         """
