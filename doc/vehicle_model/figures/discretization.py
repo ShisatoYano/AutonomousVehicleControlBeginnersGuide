@@ -30,7 +30,7 @@ def simulate(dt: float) -> np.ndarray:
     """Positions with State.update() for a = 0: move along the heading of the start of each step"""
     # 5 m/s (18 km/h) stays inside the speed limits of State, so they don't change the result
     state = State(speed_mps=V)
-    for _ in range(int(round(T / dt))):
+    for _ in range(int(T / dt)):
         state.update(accel_mps2=0.0, yaw_rate_rps=OMEGA, time_s=dt)
     return np.column_stack((state.x_history, state.y_history))
 
