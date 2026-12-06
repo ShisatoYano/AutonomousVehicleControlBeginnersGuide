@@ -69,7 +69,7 @@ The release notes are generated from the merged pull requests and grouped by the
 Steps to add a new sample program.  
 
 ### Step 1: Propose by creating issue
-If you found an algorithm which you want to implement, let's create an issue to propose it on GitHub. We will check it and give a comment as soon as possible. Use the Algorithm proposal template, which asks for what we need to check the proposal.  
+If you found an algorithm which you want to implement, let's create an issue to propose it on GitHub. We will check it and give a comment as soon as possible. Use the [Algorithm proposal](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/issues/new?template=algorithm_proposal.yml) template, which asks for what we need to check the proposal.  
 
 If we agreed with your proposal, let's go to Step 2.  
 If you want to implement it yourself, say so in the issue. Once we agree with the proposal, the maintainer assigns the issue to you, as described in [Claim an issue before you start](#claim-an-issue-before-you-start). Please start implementing after that.  
@@ -161,7 +161,7 @@ After you open your PR, GitHub Actions runs the unit tests. If a test fails, fin
 
 ## Report and fix defect
 Reporting and fixing a defect are also welcome.  
-To report a defect, use the Bug report template. It asks for what happened, what you expected, and your OS, Python and library versions.  
+To report a defect, use the [Bug report](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/issues/new?template=bug_report.yml) template. It asks for what happened, what you expected, and your OS, Python and library versions.  
 
 Additionally, you can see existing reported issues and fix the defect. Before you start fixing, get assigned to the issue as described in [Claim an issue before you start](#claim-an-issue-before-you-start). And then, please don't forget to add a unit test code to check the defect was fixed. After you completed fixing, let's submit a PR following the rule of Step 4.  
 
