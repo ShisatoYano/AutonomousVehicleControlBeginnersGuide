@@ -172,7 +172,29 @@ $$
 
 ## Check your understanding
 
-Questions for this section are being written in [#415](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/issues/415).
+1. A vehicle stands still with its front wheels turned by $\delta = 0.3$ rad. What yaw rate does (3) give? What happens if the simulator is given $\omega = 0.5$ rad/s while the vehicle stands still?
+
+   <details><summary>Answer</summary>
+
+   (3) gives $\omega = 0 \cdot \tan(0.3) / L = 0$: a stopped car can't turn, whatever its steering angle. The update (4) doesn't check this, because step 3, $\theta_{t+1} = \theta_t + \omega_t \Delta t$, doesn't contain the speed: the vehicle turns on the spot by 0.05 rad per step of 0.1 s, which a car with front-wheel steering can't do. This is where the two inputs differ (see "Steering angle or yaw rate"), so a controller should compute $\delta$ and convert it with (3).
+
+   </details>
+
+2. The vehicle drives the same circle of radius 10 m as in the figures of Limits, but at 10 m/s instead of 5 m/s, with the default $\Delta t = 0.1$ s. How far from the exact position can the computed position get during one turn, and which time step brings it back to 0.5 m?
+
+   <details><summary>Answer</summary>
+
+   On this circle, the largest error is the distance driven in one step, $v\,\Delta t$, so it doubles to $10 \cdot 0.1 = 1.0$ m. The yaw rate also doubles to $\omega = v / R = 1$ rad/s, so $\omega\,\Delta t = 0.1$ rad, 10% of the radius. Halving the time step to $\Delta t = 0.05$ s brings it back to 0.5 m, at the cost of twice as many steps.
+
+   </details>
+
+3. Why is the model written for the rear axle and not for the center of gravity, as most textbooks do?
+
+   <details><summary>Answer</summary>
+
+   The rear wheel doesn't steer and doesn't slip, so the velocity of the rear axle always points along the body: the sideslip angle (5) is 0 there, and the speed in (2) is the speed of the reference point. At the center of gravity, the velocity points off the heading by $\beta$, so (6) needs $\beta$ from (5) and a different speed $v_c$, (7). Both forms describe the same motion, so the simpler one is used.
+
+   </details>
 
 ```{note}
 This section has its theory. The code walkthrough, experiments and exercises are added after the code roadmap's Phase 1 ([#131](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/issues/131)), when the interfaces they show are stable.
