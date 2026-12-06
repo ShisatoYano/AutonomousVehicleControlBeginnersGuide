@@ -43,12 +43,33 @@ import warnings
 import numpy as np
 import do_mpc
 import casadi as ca
+import numpy.typing as npt
 
 
 # ── tuning knobs ────────────────────────────────────────────────────────────
 _STOP_DIST  = 2.0    # latch outputs to zero inside this radius (never exits)
 _BRAKE_DIST = 5.0    # quadratic brake ramp starts here
 _DECEL_DIST = 15.0   # reference velocity taper starts here
+
+
+def _weights_or_default(
+    weights: list[float] | npt.NDArray[np.float64] | None,
+    default: list[float] | npt.NDArray[np.float64],
+) -> npt.NDArray[np.float64]:
+    """
+    Return the weights as a NumPy array, or the default if none were given.
+
+    Arguments:
+        weights: weights given by the caller, a list or a NumPy array (shape (4,) or (2,));
+            None or an empty list/array means "use the default"
+        default: default weights, with the same shape as weights
+
+    Returns:
+        weights as a NumPy array of the same shape, or default as a NumPy array
+    """
+    if weights is None or np.size(weights) == 0:
+        return np.asarray(default)
+    return np.asarray(weights)
 
 
 class _StateView:
@@ -68,6 +89,14 @@ class MPCController:
     """
     do-mpc based MPC path-tracking controller.
     Public interface is identical to MppiController.
+
+    The controller solves the optimization problem of section 10.3 of the book
+    (equations (1)-(3) there):
+    https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/optimal_control/mpc.html
+    The cost (2) is the weighted squared tracking errors over the horizon,
+    plus the weighted changes of the input between steps, Delta u = [Delta steer, Delta accel].
+    control_cost_weight and smoothness_cost_weight are added together and both
+    weight that same Delta u; the code has no separate penalty on the size of the input.
     """
 
     def __init__(
@@ -89,6 +118,31 @@ class MPCController:
         ipopt_print_level: int = 0,
         visualize_optimal_traj: bool = True,
     ):
+        """
+        Arguments:
+            spec: vehicle specification, whose wheel_base_m gives the wheel base L [m]
+            course: reference course object (point_x_m(n), point_y_m(n), point_yaw_rad(n),
+                point_speed_mps(n) return the n-th course point); None for no reference
+            color: color of the predicted trajectory when drawn (matplotlib color string)
+            delta_t: time step of the prediction model [s]
+            horizon_step_T: number of steps N in the horizon (the plan looks N * delta_t ahead)
+            stage_cost_weight: weights W of the errors [x, y, yaw, speed] [m, m, rad, m/s]
+                at each step, as the diagonal of a matrix (default [50, 50, 1, 20])
+            terminal_cost_weight: weights W_N of the errors [x, y, yaw, speed] at the end
+                of the horizon (default stage_cost_weight * [2, 2, 2, 4])
+            control_cost_weight: weights [Delta steer, Delta accel] added to smoothness_cost_weight
+                for the change of the input between steps (default [1.0, 0.5])
+            smoothness_cost_weight: weights [Delta steer, Delta accel] of the change of
+                the input between steps (default [5.0, 2.0]).
+                Both control_cost_weight and this one weight Delta u = [Delta steer, Delta accel]
+            max_steer_abs: limit of the steering angle, |steer| <= max_steer_abs [rad]
+            max_accel_abs: limit of the acceleration, |accel| <= max_accel_abs [m/s^2]
+            v_min: lower limit of the speed in the plan [m/s]
+            v_max: upper limit of the speed in the plan [m/s]
+            ipopt_max_iter: maximum number of iterations of the IPOPT solver
+            ipopt_print_level: print level of the IPOPT solver (0 is silent)
+            visualize_optimal_traj: whether to draw the predicted optimal trajectory
+        """
         self.WHEEL_BASE_M = spec.wheel_base_m
         self.course       = course
         self._ext_x       = None
@@ -101,11 +155,11 @@ class MPCController:
         self.delta_t      = delta_t
         self.T            = horizon_step_T
 
-        self._sw  = np.asarray(stage_cost_weight    or [50., 50., 1., 20.])
+        self._sw  = _weights_or_default(stage_cost_weight, [50., 50., 1., 20.])
         tw_default        = self._sw * np.array([2., 2., 2., 4.]) # speed weight on terminal cost
-        self._tw  = np.asarray(terminal_cost_weight or tw_default)
-        self._cw  = np.asarray(control_cost_weight  or [1.0, 0.5])
-        self._smw = np.asarray(smoothness_cost_weight or [5.0, 2.0])
+        self._tw  = _weights_or_default(terminal_cost_weight, tw_default)
+        self._cw  = _weights_or_default(control_cost_weight, [1.0, 0.5])
+        self._smw = _weights_or_default(smoothness_cost_weight, [5.0, 2.0])
 
         self.max_steer = max_steer_abs
         self.max_accel = max_accel_abs

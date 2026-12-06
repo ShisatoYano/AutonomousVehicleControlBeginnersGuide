@@ -97,7 +97,7 @@ With these symbols, the EKF prediction is $\bar{P}_t = F P_{t-1} F^\top + G Q G^
 | $\mathbf{u}_k = [\delta_k, a_k]^\top$ | Input of the plan at step $k$ (steering angle and acceleration) | `steer`, `accel` |
 | $J$ | Cost of a plan | - |
 | $W$, $W_N$ | Diagonal weights of the errors at each step and at the end of the horizon. Many books write them as $Q$ and $R$, which this book uses for noise | `stage_cost_weight`, `terminal_cost_weight` |
-| $W_\Delta$ | Diagonal weights of the change of the input between steps | `smoothness_cost_weight` |
+| $W_\Delta$ | Diagonal weights of the change of the input between steps. The MPC code adds `control_cost_weight` to `smoothness_cost_weight` for it | `smoothness_cost_weight`, `control_cost_weight` |
 | $M$, $i$ | Number of samples of MPPI, and the index of a sample | `number_of_samples_K` |
 | $\boldsymbol{\varepsilon}_{i,k}$, $\Sigma$ | Noise added to a sample, and its covariance | `epsilon`, `Sigma` |
 | $\lambda$ | Temperature of the MPPI weights | `param_lambda` |
