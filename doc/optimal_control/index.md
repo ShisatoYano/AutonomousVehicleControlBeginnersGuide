@@ -21,4 +21,4 @@ Shown today by `mpc_path_tracking`.
 
 ## Before this chapter
 
-[Chapter 4](/doc/path_tracking/index.md), [Chapter 6](/doc/localization/index.md), Math background: linear algebra, linearization, optimization.
+[Chapter 4](/doc/path_tracking/index.md), [Chapter 6](/doc/localization/index.md), [Math background](/doc/math_background/index.md): linear algebra, linearization, optimization.
