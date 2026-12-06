@@ -4,7 +4,7 @@
 This chapter is being written. Sections 4.1 to 4.4 have their theory, and 4.3 also has its code walkthrough, experiments and exercises. Those of the other sections are planned.
 ```
 
-Path tracking algorithms in Python: generate a smooth course with cubic splines, and steer the vehicle along it with the Pure Pursuit, Stanley and rear wheel feedback controllers, which use the model of [Chapter 3](/doc/vehicle_model/index.md) as geometry, and with a PID controller of the tracking errors for comparison.
+Path tracking algorithms in Python: generate a smooth course with cubic splines, and steer the vehicle along it with the Pure Pursuit, Stanley and rear wheel feedback controllers, which use the model of [Chapter 3](/doc/vehicle_model/index.md) as geometry, and with a PID controller of the tracking errors for comparison; Section 4.7 also covers speed control with PID and feedforward.
 
 ## Sections
 
@@ -13,6 +13,7 @@ Path tracking algorithms in Python: generate a smooth course with cubic splines,
 - [4.3 Stanley Controller](/doc/path_tracking/stanley.md): [`stanley_path_tracking`](/src/simulations/path_tracking/stanley_path_tracking)
 - [4.4 Rear Wheel Feedback Control](/doc/path_tracking/rear_wheel_feedback.md): [`rear_wheel_feedback_tracking`](/src/simulations/path_tracking/rear_wheel_feedback_tracking)
 - 4.5 PID Steering Control: [`pid_path_tracking`](/src/simulations/path_tracking/pid_path_tracking)
+- 4.7 Speed Control with PID and Feedforward: [`speed_pid_control`](/src/simulations/path_tracking/speed_pid_control)
 
 ## The system so far
 
