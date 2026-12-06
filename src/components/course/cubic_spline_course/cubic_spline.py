@@ -11,8 +11,14 @@ import bisect
 class CubicSpline:
     """
     1D Cubic Spline class
-    Each section between two points are approximated as the following equation
-    y_i = a_i + b_i * (x - x_i) + c_i * (x - x_i)^2 + d_i * (x - x_i)^3
+    The equation numbers below are those of section 4.1 of the book:
+    https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/path_tracking/cubic_spline.html
+
+    For the n + 1 points x_0 ... x_n (book's S_i(s)):
+    S_i(x) = a_i + b_i (x - x_i) + c_i (x - x_i)^2 + d_i (x - x_i)^3,     (1)
+    x_i <= x <= x_{i+1}.
+
+    c_0 = c_n = 0 (zero second derivative at both ends).                   (5)
     """
 
     def __init__(self, x_points, y_points):

@@ -32,6 +32,8 @@ class Node:
 class KdTree:
     """
     Searching by kd-tree algorithm class
+    This is described in section 9.1 of the book:
+    https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/perception/kd_tree.html
     """
 
     def __init__(self, scan_points_list):
