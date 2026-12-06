@@ -13,8 +13,12 @@ from cubic_spline import CubicSpline
 class CubicSpline2D:
     """
     2D Cubic Spline class
-    Each section between two points are approximated as the following equation
-    y_i = a_i + b_i * (x - x_i) + c_i * (x - x_i)^2 + d_i * (x - x_i)^3
+    The equation numbers below are those of section 4.1 of the book:
+    https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/path_tracking/cubic_spline.html
+
+    It builds x(s) and y(s) over the cumulative chord length s.    (6)
+    calc_yaw_angle() calculates the direction of the tangent.    (7)
+    calc_curvature() calculates the signed curvature.    (8)
     """
 
     def __init__(self, x_points, y_points):
