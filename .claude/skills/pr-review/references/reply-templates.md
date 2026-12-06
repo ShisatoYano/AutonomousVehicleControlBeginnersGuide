@@ -24,6 +24,8 @@ Thank you @<author>, merged! <One sentence on what this PR improves for learners
 
 If you'd like another one, #<next issue> <why it fits this person: same file, same kind of change, or their field>. Comment `/claim` there if you want it.
 
+If the project has been useful to you, a star on the repository helps other learners find it.
+
 ## T5. A third open PR from the same person
 
 Thank you for this PR, @<author>! You now have <n> open PRs (#<a>, #<b>). To keep reviews moving, each person can have up to two open PRs at a time, so I'll review this one after one of the others is merged or closed. Nothing to do in the meantime.
