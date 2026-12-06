@@ -1,4 +1,4 @@
-# Chapter 5: Sensing the World
+# Chapter 5: Sensors: Sensing the World
 
 LiDAR and GNSS sensor models for autonomous driving in Python: point clouds with occlusion and noise, noisy positions, and calibration of the sensor's mounting position. A vehicle that only follows its commands doesn't know where it is or what is around it. This chapter adds the sensors: obstacles to be sensed, a LiDAR that measures their outlines as a point cloud, and a GNSS receiver that measures the vehicle's position with noise. Each sensor is a model, **what it would measure if the world were as the simulator says, plus noise**. The later chapters estimate the vehicle's pose (Chapter 6), build maps (Chapter 7) and find objects (Chapter 9) from these measurements.
 
@@ -23,7 +23,7 @@ The example below puts one static and two moving obstacles in the world with a v
 
 Run it from the repository root with `python doc/sensors/visualize_obstacle.py`.
 
-## 5.2 LiDAR and point clouds
+## 5.2 LiDAR and Point Clouds
 
 **What a LiDAR measures.** A LiDAR sends laser beams in many directions and measures how far each beam travels before it hits something. A 2D LiDAR turns in one plane, so each return is a **range** $r$ and a **bearing** $\phi$ in the sensor frame $\{S\}$. A point ${}^{S}\mathbf{p} = [p_x, p_y]^\top$ on an obstacle is seen at
 
@@ -94,7 +94,7 @@ Observations of equation (5) with $\sigma_x = \sigma_y = 1$ m around the true pa
 
 A single observation can be meters off, and it says nothing about the heading. [Chapter 6](../localization/index.md) combines the observations with the motion model to estimate the full pose, and uses $R$ to decide how much to trust each observation.
 
-## 5.4 Estimating the sensor's mounting position
+## 5.4 Estimating the Sensor's Mounting Position
 
 Equation (4) needs the mounting pose $(l_x, l_y, \theta_s)$. On a real vehicle it is measured by hand, with errors, and can shift over time. It can also be **estimated while driving**, by comparing how the sensor moves with how the vehicle moves.
 

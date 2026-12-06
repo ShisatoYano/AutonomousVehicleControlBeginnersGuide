@@ -1,4 +1,4 @@
-# Chapter 3: The Vehicle Model
+# Chapter 3: Vehicle Model: How a Car Moves
 
 The vehicle model of the book: the kinematic bicycle model, with its equations, derivation and discretization. To simulate a vehicle, we need equations that say how its position and heading change when it accelerates and steers. This chapter derives the **kinematic bicycle model**, the motion model that every later chapter uses: the path tracking controllers as geometry, the localization filters with noise, the planners as a constraint, and the optimal controllers in a linearized form. It then turns the model into the discrete-time update that the simulator runs, and shows where the model stops being valid.
 

@@ -1,4 +1,4 @@
-# Chapter 4: Following a Course
+# Chapter 4: Path Tracking
 
 ```{note}
 This chapter is being written. Sections 4.1 to 4.4 have their theory, and 4.3 also has its code walkthrough, experiments and exercises. Those of the other sections are planned.
@@ -8,11 +8,11 @@ Path tracking algorithms in Python: generate a smooth course with cubic splines,
 
 ## Sections
 
-- [4.1 Course generation with cubic splines](/doc/path_tracking/cubic_spline.md): [`cubic_spline`](/src/simulations/course/cubic_spline)
+- [4.1 Cubic Spline Course Generation](/doc/path_tracking/cubic_spline.md): [`cubic_spline`](/src/simulations/course/cubic_spline)
 - [4.2 Pure Pursuit](/doc/path_tracking/pure_pursuit.md): [`pure_pursuit_path_tracking`](/src/simulations/path_tracking/pure_pursuit_path_tracking), [`adaptive_pure_pursuit_path_tracking`](/src/simulations/path_tracking/adaptive_pure_pursuit_path_tracking)
-- [4.3 Stanley](/doc/path_tracking/stanley.md): [`stanley_path_tracking`](/src/simulations/path_tracking/stanley_path_tracking)
-- [4.4 Rear wheel feedback](/doc/path_tracking/rear_wheel_feedback.md): [`rear_wheel_feedback_tracking`](/src/simulations/path_tracking/rear_wheel_feedback_tracking)
-- 4.5 PID steering control: [`pid_path_tracking`](/src/simulations/path_tracking/pid_path_tracking)
+- [4.3 Stanley Controller](/doc/path_tracking/stanley.md): [`stanley_path_tracking`](/src/simulations/path_tracking/stanley_path_tracking)
+- [4.4 Rear Wheel Feedback Control](/doc/path_tracking/rear_wheel_feedback.md): [`rear_wheel_feedback_tracking`](/src/simulations/path_tracking/rear_wheel_feedback_tracking)
+- 4.5 PID Steering Control: [`pid_path_tracking`](/src/simulations/path_tracking/pid_path_tracking)
 
 ## The system so far
 

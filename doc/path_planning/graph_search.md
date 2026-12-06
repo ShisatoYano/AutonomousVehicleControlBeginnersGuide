@@ -1,4 +1,4 @@
-# 8.1 Graph search on a grid: Dijkstra and A*
+# 8.1 Dijkstra's Algorithm and A* Search
 
 Path planning algorithms for autonomous vehicles start with graph search: Dijkstra's algorithm and A* explained, with their equations and a Python simulation on an occupancy grid. Both find a path from a start to a goal on a grid map by expanding cells in order of cost, and A* adds an estimate of the remaining cost to expand far fewer of them. After this section, you can say when the path they return is the shortest one, choose a heuristic for a grid with diagonal moves, and explain what a weight on the heuristic trades.
 
