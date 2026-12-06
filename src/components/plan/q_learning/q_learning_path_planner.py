@@ -62,6 +62,80 @@ class QLearningPathPlanner:
         bootstrap_path=True,
         seed=10,
     ):
+        """
+        Initialize the Q-learning planner, train it, then visualize it.
+
+        The grid is the environment: a state is a free cell and an action is
+        a move to a neighboring free cell. Training runs n_episodes episodes
+        from the start cell, each ending at the goal or after max_steps moves.
+
+        Reward of one move from cell s to cell s' [-], in step():
+            r = -step_penalty * move_cost
+                + 0.05 * (d(s) - d(s'))
+                - revisit_penalty   (if s' was already visited in the episode)
+                + goal_reward       (if s' is the goal)
+        where move_cost is 1 for a straight move and sqrt(2) for a diagonal
+        one [cells], and d is the straight-line distance to the goal [cells].
+
+        Q update after each move, in train():
+            Q(s, a) <- Q(s, a)
+                       + alpha * (r + gamma * max_a' Q(s', a') - Q(s, a))
+        without the gamma term when s' is the goal, since the episode ends.
+
+        Args:
+            start: (x, y) tuple for the start position in world coordinates [m].
+            goal: (x, y) tuple for the goal position in world coordinates [m].
+            map_file: Path to the occupancy grid file. ".npy", ".json" and
+                ".png" (binarized at 0.5) are accepted. A cell with value 0
+                is free; any non-zero value (clearance or obstacle) is blocked.
+            x_lim: MinMax of the grid's x range in world coordinates [m].
+                Required: ValueError is raised when it is None. The cell size
+                is derived from it: resolution = (x_max - x_min) / columns.
+            y_lim: MinMax of the grid's y range in world coordinates [m], also
+                required. Cells are assumed square, so the same resolution is
+                reused on y.
+            path_filename: Path of the json file a sparse path (at most 20
+                waypoints as [x, y] in world coordinates [m]) is written to.
+                When it is None nothing is written.
+            gif_name: Path of the gif file the training animation is saved to.
+                When it is None there is no visualization at all. With a path
+                the animation is shown with plt.show(), and written to that
+                path only when --save-gif is on the command line
+                (common/save_gif.py).
+            n_episodes: Number of training episodes [-].
+            alpha: Learning rate in the Q update above [-], 0 to 1. A larger
+                alpha moves Q(s, a) further toward the new target each move.
+            gamma: Discount factor in the Q update above [-], 0 to 1. Close
+                to 1, the reward at the goal still counts many moves away.
+            epsilon_start: Exploration rate of the first episode [-], 0 to 1.
+                At each move a random valid action is taken with probability
+                epsilon; otherwise the action with the largest Q (ties broken
+                at random).
+            epsilon_min: Lower limit of the exploration rate [-].
+            epsilon_decay: Factor epsilon is multiplied by after each episode
+                [-]: epsilon <- max(epsilon_min, epsilon * epsilon_decay).
+            goal_reward: Reward added when a move reaches the goal [-].
+            step_penalty: Penalty per cell of distance moved [-/cell],
+                multiplied by move_cost, so a diagonal move costs sqrt(2)
+                times more.
+            revisit_penalty: Penalty subtracted when a move enters a cell
+                already visited in the same episode [-].
+            diagonal_motion: If True, 8 moves (straight and diagonal); if
+                False, only the 4 straight moves. A diagonal move is not
+                allowed past the corner of a blocked cell.
+            max_steps: Maximum moves in one episode [-]. None (or 0) becomes
+                4 * (rows + cols) of the grid.
+            bootstrap_path: If True, the Q-table is seeded before training
+                along the shortest path found by breadth-first search
+                (shortest_path_bfs()): each action on that path gets
+                goal_reward / k, where k is the number of path cells from
+                that cell to the goal, both included. This lets training
+                on a large map find the goal quickly. The BFS path is also
+                the fallback when neither an episode nor the greedy policy
+                after training reaches the goal.
+            seed: Seed of the random generator used for exploration and tie
+                breaking, so a run can be repeated [-].
+        """
         self.start = tuple(start)
         self.goal = tuple(goal)
         self.n_episodes = n_episodes
