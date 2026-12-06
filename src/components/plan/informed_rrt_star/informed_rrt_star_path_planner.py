@@ -85,10 +85,11 @@ class InformedRrtStarPathPlanner:
                 path is found it is required: save_path() calls Path() on it,
                 which raises TypeError on None.
             gif_name: Path of the gif file the search animation is saved to.
-                When it is None there is no animation. With a path the
-                animation is shown with plt.show(), and written to that path
-                only when --save-gif is on the command line
-                (common/save_gif.py). Not used when visualize_live is True.
+                When it is None there is no animation. With --save-gif on
+                the command line the animation is saved to that path and not
+                shown; without it the animation is shown with plt.show() and
+                nothing is written (common/save_gif.py). Not used when
+                visualize_live is True.
             max_iterations: Number of iterations of the search [-]. Each one
                 draws one sample, and all of them are run even after a path
                 is found, to keep improving it.
