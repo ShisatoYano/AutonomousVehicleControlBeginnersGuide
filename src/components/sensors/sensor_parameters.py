@@ -32,8 +32,8 @@ class SensorParameters:
         angle_std_scale: standard deviation of the bearing noise sigma_phi[rad]
         dist_std_rate: standard deviation of the range noise per meter of range c_r[-]
         With the default 0.005, a point 20 m away gets 0.1 m of range-noise standard deviation.
-        See section 5.2: https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/sensors/index.html#lidar-and-point-clouds
         calibrator: instance of calibrator module
+        See section 5.2: https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/sensors/index.html#lidar-and-point-clouds
         """
         
         self.INST_LON_M = lon_m
