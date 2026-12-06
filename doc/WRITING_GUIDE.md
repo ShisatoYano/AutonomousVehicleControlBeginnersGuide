@@ -39,7 +39,7 @@ This section has its theory. The code walkthrough, experiments and exercises are
 **Being found by search.** Many readers arrive from a search engine, typing the algorithm's name with words such as "explained", "equations", "python", "example" or "github", or comparing two algorithms ("stanley vs pure pursuit", "ekf vs ukf", "mppi vs mpc"). The first sentence of each page becomes its description in search results and link previews (about 160 characters), so:
 - Start each page with one sentence that names the algorithm (with its common abbreviation) and says what the page gives, for example "The Stanley controller for path tracking explained, with its equations and a Python simulation."
 - Name comparison sections "A vs B" (for example "MPC vs MPPI"), the words people search for.
-- Title a section with its number and the name people search for, with the common abbreviation in parentheses, in title case: "4.3 Stanley Controller", "6.2 Extended Kalman Filter (EKF)". Use the same words for its link on the chapter page.
+- Title a section with its number and the name people search for, with its common abbreviation in parentheses if it has one, in title case: "4.3 Stanley Controller", "6.2 Extended Kalman Filter (EKF)". Use the same words for its link on the chapter page.
 - Title a chapter "Chapter N:" and the field's name. Add a short phrase after a second colon only when it says more than the name: "Chapter 6: Localization: Knowing Where You Are", but "Chapter 7: Mapping", not "Chapter 7: Mapping: Building a Map".
 
 ## From practice (optional)

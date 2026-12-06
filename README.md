@@ -84,7 +84,7 @@ Note for options A and B: The container shows the animations through your host's
 3. Run `Dev Containers: Reopen in Container` from the Command Palette
 4. All required libraries are installed automatically. Run the commands in the following steps in VS Code's terminal
 
-#### B. Docker only
+#### B. Docker Only
 1. Install [Docker](https://www.docker.com/)
 2. Build and start the container, and then open a shell in it
     ```bash
