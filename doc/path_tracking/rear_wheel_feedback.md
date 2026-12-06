@@ -9,7 +9,7 @@ Pure Pursuit ([4.2](pure_pursuit.md)) and Stanley ([4.3](stanley.md)) are geomet
 - **Follow the curve.** If the vehicle were exactly on the course, it would have to turn at the rate the course turns, $v\kappa$. This **feedforward** term comes from the course's curvature (equation (8) of [4.1](cubic_spline.md)), not from an error.
 - **Correct the errors.** On top of it, the controller turns back by the heading error and toward the course by the lateral error, with two gains.
 
-The errors are measured at the **rear axle**, the point whose motion the kinematic bicycle model describes most simply: it moves along the vehicle's heading and never sideways ([Chapter 3](../vehicle_model/index.md)). This makes it possible to write how the errors change in time exactly, and to choose the law so that the errors are guaranteed to shrink, with a Lyapunov function [1], [2].
+The errors are measured at the **rear axle**, the point whose motion the kinematic bicycle model describes most simply: it moves along the vehicle's heading and never sideways ([3.1](../vehicle_model/kinematic_bicycle_model.md#the-model-at-the-rear-axle)). This makes it possible to write how the errors change in time exactly, and to choose the law so that the errors are guaranteed to shrink, with a Lyapunov function [1], [2].
 
 ![Rear wheel feedback controller tracking a course in the simulation](/src/simulations/path_tracking/rear_wheel_feedback_tracking/rear_wheel_feedback_tracking.gif)
 
@@ -86,7 +86,7 @@ $$
 
 The third term of (3) was chosen so that the two $2ev\sin\theta_e$ terms cancel. $V$ never grows, so the errors stay bounded, and it decreases whenever $\theta_e \ne 0$. It can't get stuck with $\theta_e = 0$ and $e \ne 0$, because then $\dot\theta_e = -k_e v e \ne 0$ and the heading error grows again. So while the vehicle moves ($v \ne 0$) and stays close enough to the course for the nearest point to be well defined, both errors go to zero [1].
 
-**Steering angle.** The vehicle model takes $\omega$ directly. The steering angle that drives it follows from equation (3) of [Chapter 3](../vehicle_model/index.md):
+**Steering angle.** The vehicle model takes $\omega$ directly. The steering angle that drives it follows from equation (3) of [3.1](../vehicle_model/kinematic_bicycle_model.md):
 
 $$
 \delta = \arctan\frac{L\,\omega}{v}, \qquad v \ne 0 \tag{6}

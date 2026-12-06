@@ -71,7 +71,7 @@ Run it from the repository root with `python doc/simulator/visualize_world.py`.
 
 ## Limits
 
-- **Fixed time step.** Every object is updated with the same $\Delta t$. A smaller $\Delta t$ makes the motion more accurate but the simulation slower. The effect of $\Delta t$ on the vehicle's motion is discussed in [Chapter 3](../vehicle_model/index.md).
+- **Fixed time step.** Every object is updated with the same $\Delta t$. A smaller $\Delta t$ makes the motion more accurate but the simulation slower. The effect of $\Delta t$ on the vehicle's motion is measured in [3.1](../vehicle_model/kinematic_bicycle_model.md#limits).
 - **Not real time.** The animation shows one step per $\Delta t$ of wall-clock time at best. A slow algorithm makes the animation slower, but the simulated time stays correct.
 - **Order of the objects.** The objects are drawn and updated one after another, in the order they were added. An object that reads another object's state in its update sees that object already moved to $t_{i+1}$ if it was added earlier, and still at $t_i$ if it was added later. Stages that depend on each other in the same step are therefore connected directly in the code (for example, the vehicle calls its controller in its own update).
 
