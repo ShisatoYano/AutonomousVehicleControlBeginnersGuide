@@ -45,16 +45,7 @@ jobs:
         GH_TOKEN: ${{ github.token }}
         GH_REPO: ${{ github.repository }}
       run: |
-        # Saved to a file and read by Python, never expanded into the script, since the body is untrusted text
-        gh api "repos/$GH_REPO/pulls/$PR_NUMBER" > pull_request.json
-        gh api "repos/$GH_REPO/pulls/$PR_NUMBER/files" --paginate --jq '.[] | {filename, status}' > changed_files.jsonl
-        gh api graphql -F owner="${GH_REPO%/*}" -F name="${GH_REPO#*/}" -F number="$PR_NUMBER" -f query='
-          query($owner: String!, $name: String!, $number: Int!) {
-            repository(owner: $owner, name: $name) { pullRequest(number: $number) {
-              closingIssuesReferences(first: 20) { nodes { number labels(first: 20) { nodes { name } } } }
-            } }
-          }' --jq '.data.repository.pullRequest.closingIssuesReferences.nodes[]
-                  | select(any(.labels.nodes[]; .name == "multiple PRs")) | .number' > multi_pr_issues.txt
+        # The PR is read by Python through the API, never expanded into the script, since the body is untrusted text
         python3 - <<'EOF'
         import ast
         import json
@@ -62,28 +53,114 @@ jobs:
         import re
         import subprocess
         import sys
+        import time
         import urllib.parse
 
-        pull_request = json.load(open("pull_request.json"))
+        repo, pr_number = os.environ["GH_REPO"], os.environ["PR_NUMBER"]
+        NOT_FOUND = "not found"
+
+        def gh_api(*args, paginate=False, raw=False):
+            # The parsed JSON (the bytes if raw), NOT_FOUND for HTTP 404, or None when it couldn't be read.
+            # GitHub sometimes answers with an empty body or an error that a second try doesn't get,
+            # so each call is tried three times. No --jq: its empty output can't tell "none" from "unreadable"
+            command = ["gh", "api", *args]
+            if paginate:
+                command += ["--paginate", "--slurp"]
+            if raw:
+                command += ["-H", "Accept: application/vnd.github.raw+json"]
+            for attempt in range(3):
+                if attempt:
+                    time.sleep(5 * attempt)
+                result = subprocess.run(command, capture_output=True)
+                if result.returncode != 0:
+                    stderr = result.stderr.decode(errors="replace")
+                    print(stderr, file=sys.stderr)
+                    if "HTTP 404" in stderr:
+                        return NOT_FOUND
+                    continue
+                if raw:
+                    return result.stdout
+                try:
+                    data = json.loads(result.stdout)
+                except ValueError:
+                    print(f"Empty or broken response from gh api {args[0]}", file=sys.stderr)
+                    continue
+                # --slurp gives a list with one entry per page
+                return [item for page in data for item in page] if paginate else data
+            return None
+
+        def run_gh(*args):
+            # Writes are not retried: a POST that failed after GitHub got it would add a second comment
+            result = subprocess.run(["gh", "api", *args], capture_output=True, text=True)
+            if result.returncode != 0:
+                # A failed comment must not change the result of the check
+                print("::warning::Couldn't update the PR comment: " + " ".join(result.stderr.split()))
+            return result
+
+        def report(errors):
+            # Only fixed text, issue numbers, short commit SHAs and the author's login go into the comment,
+            # never the PR body or a commit message
+            marker = "<!-- pr-evidence -->"
+            if errors:
+                howto = f"https://github.com/{repo}/blob/main/HOWTOCONTRIBUTE.md"
+                text = (f"{marker}\n**The PR_Evidence check found something to fix:**\n\n"
+                        + "".join(f"- {e}\n" for e in errors)
+                        + f"\nSee Step 4 of [HOWTOCONTRIBUTE.md]({howto}). Editing the description runs this check again.\n")
+            else:
+                text = f"{marker}\n✅ The PR_Evidence check passed.\n"
+            comments = gh_api(f"repos/{repo}/issues/{pr_number}/comments", paginate=True)
+            if comments in (None, NOT_FOUND):
+                print("::warning::Couldn't read the PR comments, so the PR comment wasn't updated.")
+            else:
+                existing = [c for c in comments
+                            if c["user"]["login"] == "github-actions[bot]" and marker in (c["body"] or "")]
+                # One comment is reused so that each push doesn't add another one
+                if existing and existing[0]["body"].strip() != text.strip():
+                    endpoint = ["-X", "PATCH", f"repos/{repo}/issues/comments/{existing[0]['id']}"]
+                elif not existing and errors:
+                    endpoint = ["-X", "POST", f"repos/{repo}/issues/{pr_number}/comments"]
+                else:
+                    endpoint = None
+                if endpoint:
+                    with open("pr_evidence_comment.md", "w") as f:
+                        f.write(text)
+                    run_gh(*endpoint, "-F", "body=@pr_evidence_comment.md")
+
+            for e in errors:
+                print(f"::error::{e}")
+            if errors:
+                print("See Step 4 of HOWTOCONTRIBUTE.md. Editing the description runs this check again.")
+                sys.exit(1)
+            print("The description has what the reviewer needs.")
+            sys.exit(0)
+
+        pull_request = gh_api(f"repos/{repo}/pulls/{pr_number}")
+        files = gh_api(f"repos/{repo}/pulls/{pr_number}/files", paginate=True)
+        closing_refs = gh_api(
+            "graphql", "-F", f"owner={repo.split('/')[0]}", "-F", f"name={repo.split('/')[1]}", "-F", f"number={pr_number}",
+            "-f", """query=query($owner: String!, $name: String!, $number: Int!) {
+              repository(owner: $owner, name: $name) { pullRequest(number: $number) {
+                closingIssuesReferences(first: 20) { nodes { number labels(first: 20) { nodes { name } } } }
+              } }
+            }""")
+        try:
+            closing_nodes = closing_refs["data"]["repository"]["pullRequest"]["closingIssuesReferences"]["nodes"]
+        except (TypeError, KeyError):
+            closing_nodes = None
+        if pull_request in (None, NOT_FOUND) or files in (None, NOT_FOUND) or closing_nodes is None:
+            report(["Couldn't read this PR from GitHub. Please edit the description in a while to run this check again."])
         # The "if:" above reads the payload, which a rerun reuses: check the current state before any comment is written
         if pull_request["state"] != "open":
             print("The PR is no longer open, so there is nothing to check.")
             sys.exit(0)
         labels = {label["name"] for label in pull_request["labels"]}
         body = re.sub(r"<!--.*?-->", "", pull_request["body"] or "", flags=re.S)
-        files = [json.loads(line) for line in open("changed_files.jsonl") if line.strip()]
         errors = []
 
         def read_file(path, sha):
             # Read as data through the API and only parsed below, never checked out, imported or run
-            result = subprocess.run(
-                ["gh", "api", "-H", "Accept: application/vnd.github.raw+json",
-                 f"repos/{os.environ['GH_REPO']}/contents/{urllib.parse.quote(path)}?ref={sha}"],
-                capture_output=True)
-            if result.returncode != 0:
-                print(result.stderr.decode(errors="replace"), file=sys.stderr)
-                return None
-            return result.stdout
+            content = gh_api(f"repos/{repo}/contents/{urllib.parse.quote(path)}?ref={sha}", raw=True)
+            return content if isinstance(content, bytes) else None
 
         def code_without_docstrings(source):
             tree = ast.parse(source)
@@ -134,13 +211,10 @@ jobs:
 
         def read_commits():
             # The API returns at most 250 commits of a PR. The messages are untrusted text, read as data
-            result = subprocess.run(
-                ["gh", "api", "--paginate", f"repos/{os.environ['GH_REPO']}/pulls/{os.environ['PR_NUMBER']}/commits",
-                 "--jq", ".[] | {sha, message: .commit.message}"], capture_output=True, text=True)
-            if result.returncode != 0:
-                print(result.stderr, file=sys.stderr)
+            commits = gh_api(f"repos/{repo}/pulls/{pr_number}/commits", paginate=True)
+            if commits in (None, NOT_FOUND):
                 return None
-            return [json.loads(line) for line in result.stdout.splitlines() if line.strip()]
+            return [{"sha": c["sha"], "message": c["commit"]["message"]} for c in commits]
 
         issues_read = {}
 
@@ -149,16 +223,12 @@ jobs:
             if number not in issues_read:
                 if len(issues_read) >= 20:
                     return {}
-                result = subprocess.run(["gh", "api", f"repos/{os.environ['GH_REPO']}/issues/{number}"],
-                                        capture_output=True, text=True)
-                if result.returncode == 0:
-                    issues_read[number] = json.loads(result.stdout)
-                else:
-                    print(result.stderr, file=sys.stderr)
-                    issues_read[number] = None if "HTTP 404" in result.stderr else {}
+                issue = gh_api(f"repos/{repo}/issues/{number}")
+                issues_read[number] = None if issue == NOT_FOUND else issue or {}
             return issues_read[number]
 
-        multi_pr_issues = open("multi_pr_issues.txt").read().split()
+        multi_pr_issues = [str(node["number"]) for node in closing_nodes
+                           if any(label["name"] == "multiple PRs" for label in node["labels"]["nodes"])]
         closed_by_description = closed_issues(body)
         commits = read_commits()
         if commits is None:
@@ -228,14 +298,11 @@ jobs:
             unreadable = []
 
             def assignees(number):
-                result = subprocess.run(["gh", "api", f"repos/{os.environ['GH_REPO']}/issues/{number}"],
-                                        capture_output=True, text=True)
-                if result.returncode != 0:
-                    print(result.stderr, file=sys.stderr)
-                    if "HTTP 404" not in result.stderr:
+                issue = gh_api(f"repos/{repo}/issues/{number}")
+                if issue in (None, NOT_FOUND):
+                    if issue is None:
                         unreadable.append(number)
                     return []
-                issue = json.loads(result.stdout)
                 # The maintainer assigns PRs to their authors, so a PR number must not count as an issue
                 if "pull_request" in issue or issue["state"] != "open":
                     return []
@@ -257,45 +324,5 @@ jobs:
                         f"https://github.com/{os.environ['GH_REPO']}/blob/main/HOWTOCONTRIBUTE.md#claim-an-issue-before-you-start"
                     )
 
-        def run_gh(*args):
-            result = subprocess.run(["gh", "api", *args], capture_output=True, text=True)
-            if result.returncode != 0:
-                # A failed comment must not change the result of the check
-                print("::warning::Couldn't update the PR comment: " + " ".join(result.stderr.split()))
-            return result
-
-        # Only fixed text, issue numbers, short commit SHAs and the author's login go into the comment,
-        # never the PR body or a commit message
-        marker = "<!-- pr-evidence -->"
-        repo, number = os.environ["GH_REPO"], os.environ["PR_NUMBER"]
-        if errors:
-            howto = f"https://github.com/{repo}/blob/main/HOWTOCONTRIBUTE.md"
-            text = (f"{marker}\n**The PR_Evidence check found something to fix:**\n\n"
-                    + "".join(f"- {e}\n" for e in errors)
-                    + f"\nSee Step 4 of [HOWTOCONTRIBUTE.md]({howto}). Editing the description runs this check again.\n")
-        else:
-            text = f"{marker}\n✅ The PR_Evidence check passed.\n"
-        listed = run_gh("--paginate", f"repos/{repo}/issues/{number}/comments", "--jq",
-                        f'.[] | select(.user.login == "github-actions[bot]" and (.body | contains("{marker}")))'
-                        " | {id, body}")
-        if listed.returncode == 0:
-            existing = [json.loads(line) for line in listed.stdout.splitlines() if line.strip()]
-            # One comment is reused so that each push doesn't add another one
-            if existing and existing[0]["body"].strip() != text.strip():
-                endpoint = ["-X", "PATCH", f"repos/{repo}/issues/comments/{existing[0]['id']}"]
-            elif not existing and errors:
-                endpoint = ["-X", "POST", f"repos/{repo}/issues/{number}/comments"]
-            else:
-                endpoint = None
-            if endpoint:
-                with open("pr_evidence_comment.md", "w") as f:
-                    f.write(text)
-                run_gh(*endpoint, "-F", "body=@pr_evidence_comment.md")
-
-        for e in errors:
-            print(f"::error::{e}")
-        if errors:
-            print("See Step 4 of HOWTOCONTRIBUTE.md. Editing the description runs this check again.")
-            sys.exit(1)
-        print("The description has what the reviewer needs.")
+        report(errors)
         EOF
