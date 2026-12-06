@@ -131,7 +131,7 @@ class MPCController:
             terminal_cost_weight: weights W_N of the errors [x, y, yaw, speed] at the end
                 of the horizon (default stage_cost_weight * [2, 2, 2, 4])
             control_cost_weight: weights [Delta steer, Delta accel] added to smoothness_cost_weight
-                for the change of the input Delta u between steps (default [1.0, 0.5])
+                for the change of the input between steps (default [1.0, 0.5])
             smoothness_cost_weight: weights [Delta steer, Delta accel] of the change of
                 the input between steps (default [5.0, 2.0]).
                 Both control_cost_weight and this one weight Delta u = [Delta steer, Delta accel]

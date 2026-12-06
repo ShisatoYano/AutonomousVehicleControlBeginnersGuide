@@ -1,5 +1,4 @@
-"""
-Unit test of mpc_controller.py
+"""test_mpc_controller.py
 
 Author: jay23606
 """
