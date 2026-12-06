@@ -1,4 +1,4 @@
-# Chapter 7: Building a Map
+# Chapter 7: Mapping
 
 ```{note}
 This chapter is planned. This page lists what it will cover and the simulations that already exist for it.
@@ -8,10 +8,10 @@ Mapping from LiDAR point clouds in Python: occupancy grid maps, cost maps, poten
 
 ## Sections
 
-- 7.1 Binary occupancy grid map: [`binary_grid_map_construction`](/src/simulations/mapping/binary_grid_map_construction)
-- 7.2 Cost map: [`cost_grid_map_construction`](/src/simulations/mapping/cost_grid_map_construction)
-- 7.3 Potential field map: [`potential_field_map_construction`](/src/simulations/mapping/potential_field_map_construction)
-- 7.4 NDT map: [`ndt_map_construction`](/src/simulations/mapping/ndt_map_construction)
+- 7.1 Binary Occupancy Grid Map: [`binary_grid_map_construction`](/src/simulations/mapping/binary_grid_map_construction)
+- 7.2 Cost Map: [`cost_grid_map_construction`](/src/simulations/mapping/cost_grid_map_construction)
+- 7.3 Potential Field Map: [`potential_field_map_construction`](/src/simulations/mapping/potential_field_map_construction)
+- 7.4 Normal Distributions Transform (NDT) Map: [`ndt_map_construction`](/src/simulations/mapping/ndt_map_construction)
 
 ## The system so far
 

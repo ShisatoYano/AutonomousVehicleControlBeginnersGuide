@@ -1,4 +1,4 @@
-# 4.4 Rear wheel feedback
+# 4.4 Rear Wheel Feedback Control
 
 The rear wheel feedback controller for path tracking explained, with its equations, its Lyapunov stability argument and a Python simulation. Rear wheel feedback steers a vehicle along a course by looking at the lateral error and the heading error at the rear axle, and at the course's curvature there. After this section, you can derive its yaw rate law from the motion of the vehicle relative to the course, and compare it with Pure Pursuit and Stanley.
 
