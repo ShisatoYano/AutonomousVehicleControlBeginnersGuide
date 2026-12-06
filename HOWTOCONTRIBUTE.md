@@ -50,6 +50,7 @@ To avoid two people working on the same thing, please claim an issue before you 
 2. If neither a pull request nor a comment from you on the issue appears within 14 days after you were assigned, the maintainer unassigns you so that someone else can take the issue. You can claim it again later.  
 3. You can have only one open `good first issue` assigned to you at a time, so that other newcomers can also find one.  
 4. Open a pull request only after you were assigned to its issue. Write "Closes #123" in the description, or "Part of #123" if the issue is labeled `multiple PRs` (see Step 4). The `PR_Evidence` check fails if none of the issues in the description is assigned to you; after you are assigned, edit the description to run it again.  
+5. You can have at most two open pull requests at a time, so that you don't wait on many reviews at once and can finish each one. If you already had three or more open when this rule was added to this guide, they stay open, and the limit applies to your next new pull request.  
 
 Small fixes such as a typo don't need an issue. Open a pull request directly, and the maintainer adds the `no issue needed` label.  
 
@@ -153,6 +154,8 @@ If your PR does one part of an issue labeled `multiple PRs` (for example one sec
 Use a closing keyword ("Closes", "Fixes", "Resolves" and their other forms) followed by an issue number only in the "Closes #123" line of the description. Don't write one in a commit message, or inside a quote or an explanation in the description: GitHub closes the issue when the PR is merged in both cases, even an issue you meant to keep open with "Part of #123". The `PR_Evidence` check fails if a commit message closes an issue that the description doesn't. To mention an issue anywhere else, write only its number, for example "follows up #123".  
 
 "How I checked it works" and, for a change to code under `src/`, the images are required: the `PR_Evidence` check fails without them, and the review starts once they are there. Editing the description runs the check again. A change of only docstrings and comments in existing files under `src/` doesn't need images: the check compares the code before and after without them. If another change under `src/` has nothing to show (for example type hints only), say why under "Images", and the maintainer adds the `no images needed` label.  
+
+After a review asked for changes, if neither a commit nor a comment from you appears on the PR within 14 days since the last review, the maintainer reminds you. If there is still neither after 28 days, the maintainer closes the PR with thanks and unassigns you from its issue, so that someone else can take it. You can continue at any time: ask in the closed PR to reopen it, or claim the issue again with `/claim` (or ask in the issue to be assigned again) and open a new PR. These days are counted from the day this rule was added to this guide, also for a PR that had already stopped before then.  
 
 After you submitted your PR, each unit tests is executed automatically by GitHub Actions. If an error occurred and unit tests failed, please investigate the reason and fix it. After all tests passed and any problems were not found by code review, I will allow you to merge your PR into main branch.  
 
