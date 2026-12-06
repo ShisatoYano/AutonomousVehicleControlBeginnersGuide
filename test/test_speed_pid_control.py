@@ -25,8 +25,9 @@ import speed_pid_control
 @pytest.mark.parametrize("tau_s", [0.5, 1.0])
 def test_simulation_shows_integral_and_feedforward_benefits(
     tau_s: float,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    speed_pid_control.show_plot = False
+    monkeypatch.setattr(speed_pid_control, "show_plot", False)
 
     results = speed_pid_control.main(tau_s=tau_s)
 
@@ -51,45 +52,3 @@ def test_simulation_shows_integral_and_feedforward_benefits(
         results["PID + feedforward"].slope_transient_error_mps
         < results["PID"].slope_transient_error_mps * 0.6
     )
-
-
-def test_stopped_animation_returns_partial_histories_without_metrics(
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    speed_pid_control.show_plot = True
-    monkeypatch.setattr(
-        speed_pid_control.GlobalXYVisualizer,
-        "draw",
-        lambda self: None,
-    )
-
-    results = speed_pid_control.main()
-
-    assert "Simulation stopped early" in capsys.readouterr().out
-    for result in results.values():
-        assert result.time_s == []
-        assert result.speed_mps == []
-        assert result.error_mps == []
-        assert result.slope_steady_error_mps is None
-        assert result.step_overshoot_mps is None
-        assert result.slope_transient_error_mps is None
-        assert result.max_command_mps2 is None
-
-
-def test_headless_save_flag_does_not_reduce_a_stale_gif(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    speed_pid_control.show_plot = False
-    reduce_calls: list[Path] = []
-    monkeypatch.setattr(speed_pid_control, "is_save_gif_enabled", lambda: True)
-    monkeypatch.setattr(
-        speed_pid_control,
-        "reduce_gif_frames",
-        lambda gif_path: reduce_calls.append(gif_path),
-    )
-    monkeypatch.setattr(speed_pid_control, "plot_results", lambda *args, **kwargs: None)
-
-    speed_pid_control.main()
-
-    assert reduce_calls == []

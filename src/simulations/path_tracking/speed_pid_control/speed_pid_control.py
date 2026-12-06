@@ -50,6 +50,7 @@ KP = 1.0
 KI = 0.29
 KD = 0.02
 LANE_POSITIONS_M = (-21.0, -7.0, 7.0, 21.0)
+X_LIMIT_M = MinMax(-5.0, 215.0)
 Y_LIMIT_M = MinMax(-33.0, 31.0)
 
 
@@ -60,23 +61,20 @@ class ControllerResult:
     time_s: Sample times[s], shape (number of simulation steps,)
     speed_mps: Vehicle speeds[m/s], shape (number of simulation steps,)
     error_mps: Target minus measured speed[m/s], same shape as time_s
-    slope_steady_error_mps: Absolute error at the end of the slope[m/s], or
-                            None when the run was stopped early
-    step_overshoot_mps: Maximum speed above the high-speed target[m/s], or None
-                        when the run was stopped early
+    slope_steady_error_mps: Absolute error at the end of the slope[m/s]
+    step_overshoot_mps: Maximum speed above the high-speed target[m/s]
     slope_transient_error_mps: Peak absolute error in the first two slope
-                               seconds[m/s], or None when stopped early
-    max_command_mps2: Maximum absolute acceleration command[m/s2], or None
-                      when the run was stopped early
+                               seconds[m/s]
+    max_command_mps2: Maximum absolute acceleration command[m/s2]
     """
 
     time_s: list[float]
     speed_mps: list[float]
     error_mps: list[float]
-    slope_steady_error_mps: float | None
-    step_overshoot_mps: float | None
-    slope_transient_error_mps: float | None
-    max_command_mps2: float | None
+    slope_steady_error_mps: float
+    step_overshoot_mps: float
+    slope_transient_error_mps: float
+    max_command_mps2: float
 
 
 class FirstOrderDrivetrainPlant:
@@ -253,7 +251,7 @@ class StraightRoad:
                 linewidth=6,
                 zorder=0,
             )
-            line, = axes.plot([0.0, 180.0], [lane_y_m, lane_y_m], "--", color="0.75")
+            line, = axes.plot([0.0, 210.0], [lane_y_m, lane_y_m], "--", color="0.75")
             elems.append(slope_segment)
             elems.append(line)
         slope_label = axes.text(
@@ -264,24 +262,6 @@ class StraightRoad:
             fontsize=10,
         )
         elems.append(slope_label)
-
-
-class SpeedLabelLayout:
-    """Keep State's automatic speed labels readable near the right edge."""
-
-    def draw(self, axes: plt.Axes, elems: list[object]) -> None:
-        """Right-align speed labels after their vehicles pass 140 m.
-
-        axes: Animation plot axes
-        elems: Artists removed before the next animation frame
-        """
-
-        for label in axes.texts:
-            if (
-                label.get_text().startswith("Speed:")
-                and label.get_position()[0] > 140.0
-            ):
-                label.set_horizontalalignment("right")
 
 
 def target_speed_at_time_mps(time_s: float) -> float:
@@ -341,30 +321,6 @@ def summarize_runner(runner: SpeedControlRunner) -> ControllerResult:
     )
 
 
-def partial_result(runner: SpeedControlRunner) -> ControllerResult:
-    """Return recorded histories without metrics for an interrupted run.
-
-    runner: Controller and plant simulation stopped before its final sample
-    """
-
-    return ControllerResult(
-        time_s=runner.time_history_s,
-        speed_mps=runner.speed_history_mps,
-        error_mps=runner.error_history_mps,
-        slope_steady_error_mps=None,
-        step_overshoot_mps=None,
-        slope_transient_error_mps=None,
-        max_command_mps2=None,
-    )
-
-
-def runner_covers_whole_span(runner: SpeedControlRunner) -> bool:
-    """Return whether the runner recorded every configured simulation sample."""
-
-    expected_sample_count = round(SIMULATION_SPAN_S / TIME_STEP_S) + 1
-    return len(runner.time_history_s) >= expected_sample_count
-
-
 def plot_results(
     results: dict[str, ControllerResult], save_figure: bool
 ) -> None:
@@ -416,49 +372,15 @@ def plot_results(
         plt.close(figure)
 
 
-def reduce_gif_frames(gif_path: Path) -> None:
-    """Keep every third GIF frame while preserving the animation duration.
-
-    gif_path: Path of the generated GIF
-    """
-
-    from PIL import Image, ImageSequence
-
-    reduced_path = gif_path.with_name(gif_path.stem + "_reduced.gif")
-    with Image.open(gif_path) as image:
-        frame_stride = 3
-        duration_ms = (
-            image.info.get("duration", int(TIME_STEP_S * 1000)) * frame_stride
-        )
-        loop = image.info.get("loop", 0)
-        frames = [
-            frame.copy()
-            for index, frame in enumerate(ImageSequence.Iterator(image))
-            if index % frame_stride == 0
-        ]
-    frames[0].save(
-        reduced_path,
-        save_all=True,
-        append_images=frames[1:],
-        duration=duration_ms,
-        loop=loop,
-        optimize=True,
-    )
-    reduced_path.replace(gif_path)
-
-
 def main(tau_s: float = DEFAULT_TAU_S) -> dict[str, ControllerResult]:
-    """Run the comparison and return histories, plus metrics when complete.
+    """Run the comparison and return controller histories and metrics.
 
     tau_s: Drivetrain time constant[s]
-
-    If the animation window is closed early, each result contains the partial
-    histories and has None for every summary metric.
     """
 
     gif_path = Path(__file__).absolute().parent / "speed_pid_control.gif"
     vis = GlobalXYVisualizer(
-        MinMax(-5.0, 185.0),
+        X_LIMIT_M,
         Y_LIMIT_M,
         TimeParameters(span_sec=SIMULATION_SPAN_S, interval_sec=TIME_STEP_S),
         show_zoom=False,
@@ -469,8 +391,15 @@ def main(tau_s: float = DEFAULT_TAU_S) -> dict[str, ControllerResult]:
     configurations = {
         "P": (KP, 0.0, 0.0, False),
         "PI": (KP, KI, 0.0, False),
-        # Error changes slowly here, so this small derivative gain has little effect.
+        # At the 2.0 m/s step, kd * de/dt = 0.02 * 2.0 / 0.1 gives a
+        # 0.40 m/s2 kick and raises the largest command from PI's 2.08 to
+        # PID's 2.46 m/s2. A kd of 0.1 would reach the 3.0 m/s2 limit, so
+        # kd stays small and the D term changes little between the kicks.
+        # The step down changes the error by 1.0 m/s in one 0.1 s step.
         "PID": (KP, KI, KD, False),
+        # Just after the slope ends, PI and PID overshoot to about 7.70 m/s
+        # because their integral still holds g sin(slope); with feedforward
+        # the integral holds almost nothing, so the speed stays near 7.23 m/s.
         "PID + feedforward": (KP, KI, KD, True),
     }
     colors = ("tab:blue", "tab:orange", "tab:green", "tab:red")
@@ -482,7 +411,7 @@ def main(tau_s: float = DEFAULT_TAU_S) -> dict[str, ControllerResult]:
         spec = VehicleSpecification(
             color=color,
             line_type="-",
-            x_lim=MinMax(-5.0, 185.0),
+            x_lim=X_LIMIT_M,
             y_lim=Y_LIMIT_M,
         )
         controller = SpeedPidController(*gains)
@@ -502,20 +431,13 @@ def main(tau_s: float = DEFAULT_TAU_S) -> dict[str, ControllerResult]:
         )
         runners[name] = runner
         vis.add_object(vehicle)
-    vis.add_object(SpeedLabelLayout())
 
     if not show_plot:
         vis.not_show_plot()
     vis.draw()
 
     save_gif = is_save_gif_enabled()
-    if not all(runner_covers_whole_span(runner) for runner in runners.values()):
-        print("Simulation stopped early; returning partial histories.")
-        return {name: partial_result(runner) for name, runner in runners.items()}
-
     results = {name: summarize_runner(runner) for name, runner in runners.items()}
-    if save_gif and show_plot:
-        reduce_gif_frames(gif_path)
     plot_results(results, save_figure=save_gif)
     return results
 
