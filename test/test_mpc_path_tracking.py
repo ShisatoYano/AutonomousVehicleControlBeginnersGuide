@@ -16,8 +16,8 @@ sys.path.append(
 import mpc_path_tracking
 
 
-# About twice the largest error measured with this course (0.99 m)
-MAX_LATERAL_ERROR_M = 2.0
+# Half of a narrow 3 m lane, as in the Pure Pursuit and Stanley tests (measured: 0.99 m)
+MAX_LATERAL_ERROR_M = 1.5
 # The vehicle stops 0.01 m from the last point; 1 m leaves room for small numerical differences
 MAX_DISTANCE_TO_END_M = 1.0
 

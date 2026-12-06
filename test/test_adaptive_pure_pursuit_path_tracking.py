@@ -15,11 +15,11 @@ sys.path.append(
 import adaptive_pure_pursuit_path_tracking
 
 
-# About twice the values measured with this course (0.88 m, 2.40 m and 0.17 m/s)
-MAX_LATERAL_ERROR_M = 1.8
-# The controller stops short of the last point by its look-ahead
+# Half of a narrow 3 m lane, as in the Pure Pursuit and Stanley tests (measured: 0.88 m)
+MAX_LATERAL_ERROR_M = 1.5
+# The controller stops short of the last point by its look-ahead; about twice the measured 2.40 m
 MAX_DISTANCE_TO_END_M = 5.0
-# The simulation ends while the vehicle is still slowing down, just before it stops
+# The simulation ends while the vehicle is still slowing down, just before it stops (measured: 0.17 m/s)
 MAX_FINAL_SPEED_MPS = 0.5
 
 
