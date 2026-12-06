@@ -88,6 +88,14 @@ html_context = {
     "github_repo": "AutonomousVehicleControlBeginnersGuide",
     "github_version": "main",
     "conf_py_path": "/doc/",
+    # Chapter folder -> number of its "Questions and feedback" thread in Discussions,
+    # linked from the block at the end of each page (other pages link the Book category)
+    "chapter_discussions": {
+        "vehicle_model": 306,
+        "path_tracking": 307,
+        "sensors": 308,
+        "optimal_control": 309,
+    },
 }
 
 GITHUB_URL = "https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide"
