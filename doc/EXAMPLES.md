@@ -240,6 +240,13 @@ Author: Shisato Yano
 Code: [src/simulations/path_tracking/rear_wheel_feedback_tracking](/src/simulations/path_tracking/rear_wheel_feedback_tracking)  
 ![Rear Wheel Feedback Path Tracking](../src/simulations/path_tracking/rear_wheel_feedback_tracking/rear_wheel_feedback_tracking.gif)  
 
+### Speed Control with PID and Feedforward
+Compares P, PI, PID, and feedforward speed control on an uphill road  
+Author: Lenin Mookiah  
+Code: [src/simulations/path_tracking/speed_pid_control](/src/simulations/path_tracking/speed_pid_control)  
+![Speed Control with PID and Feedforward](../src/simulations/path_tracking/speed_pid_control/speed_pid_control.gif)  
+![Speed Control with PID and Feedforward](../src/simulations/path_tracking/speed_pid_control/speed_pid_control_results.png)  
+
 ### Stanley Steering Control Path Tracking
 Steering control based on the heading error and the lateral error at the front wheel  
 Author: Shisato Yano  
