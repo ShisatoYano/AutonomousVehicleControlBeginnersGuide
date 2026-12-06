@@ -7,3 +7,17 @@
     <li class="toctree-l1"><a class="reference external" href="https://github.com/sponsors/ShisatoYano">&#9829; Sponsor this project</a></li>
   </ul>
 {%- endblock %}
+{%- block document %}
+  {{ super() }}
+  {%- if pagename not in ("search", "genindex") %}
+  {%- set thread = chapter_discussions.get(pagename.split("/")[0]) %}
+  <aside class="page-end-block">
+    <p><strong>Found this page useful?</strong> <a href="https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide">&#9733; Star the repository on GitHub</a> so that other learners can find it.</p>
+    {%- if thread %}
+    <p>Questions or feedback on this chapter? <a href="https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/discussions/{{ thread }}">Ask in its Discussions thread</a>.</p>
+    {%- else %}
+    <p>Questions or feedback? <a href="https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/discussions/categories/book">Ask in the Book category of Discussions</a>.</p>
+    {%- endif %}
+  </aside>
+  {%- endif %}
+{%- endblock %}
