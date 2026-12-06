@@ -32,8 +32,6 @@ from time_parameters import TimeParameters
 from vehicle_specification import VehicleSpecification
 from state import State
 from four_wheels_vehicle import FourWheelsVehicle
-from obstacle import Obstacle
-from obstacle_list import ObstacleList
 from cubic_spline_course import CubicSplineCourse
 from pure_pursuit_controller import PurePursuitController
 

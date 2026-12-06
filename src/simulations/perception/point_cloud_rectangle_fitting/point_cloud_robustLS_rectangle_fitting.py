@@ -10,7 +10,6 @@ Author: Shreyansh Shethia
 import numpy as np
 import sys
 from pathlib import Path
-import matplotlib.pyplot as plt
 
 abs_dir_path = str(Path(__file__).absolute().parent)
 relative_path = "/../../../components/"
@@ -38,13 +37,11 @@ from obstacle_list import ObstacleList
 from sensors import Sensors
 from sensor_parameters import SensorParameters
 from omni_directional_lidar import OmniDirectionalLidar
-from l_shape_fitting_detector import LShapeFittingDetector
-from robust_least_squares_detector import OptimizedLShapeDetector, DualLShapeDetector, tracker #RansacOptimizationDetector #RobustRectangleFittingDetector
+from robust_least_squares_detector import DualLShapeDetector
 
 # flag to show plot figure
 # when executed as unit test, this flag is set as false
 show_plot = True
-# --- STEP 1: Define at the top ---
 
 def main():
     """
@@ -60,16 +57,10 @@ def main():
     obst_list = ObstacleList()
     obst1 = Obstacle(State(x_m=-5.0, y_m=15.0, speed_mps=1.0), yaw_rate_rps=np.deg2rad(10), width_m=1.0)
     obst_list.add_obstacle(obst1)
-    #obst2 = Obstacle(State(x_m=0.0, y_m=-15.0), length_m=10.0, width_m=5.0)
-    #obst_list.add_obstacle(obst2)
     obst3 = Obstacle(State(x_m=20.0), yaw_rate_rps=np.deg2rad(15))
     obst_list.add_obstacle(obst3)
-    #obst4 = Obstacle(State(x_m=-20.0, y_m=0.0), width_m=1.0)
-    #obst_list.add_obstacle(obst4)
     obst6 = Obstacle(State(x_m=-15.0, y_m=-15.0), length_m=10.0, width_m=5.0)
     obst_list.add_obstacle(obst6)
-    #obst7 = Obstacle(State(x_m=-15.0, y_m=15.0, yaw_rad = np.pi/4), length_m=10.0, width_m=5.0)
-    #obst_list.add_obstacle(obst7)
     vis.add_object(obst_list)
 
     # create vehicle instance
@@ -82,18 +73,8 @@ def main():
     # plot figure is not shown when executed as unit test
     if not show_plot:
         vis.not_show_plot()
-    else:
-        print("Simulation started. Close the simulation window to generate report after simulation.")
 
-    # ... Execute simulation ...
     vis.draw()
-    if (show_plot and len(obst_list.get_list())==1):
-        # This only runs AFTER you close the simulation window
-        # If there are multiple obstacles, the plot gets too crowded to be useful
-        print("Generating post-simulation report...")
-        tracker.plot()
-
-    
 
 
 # execute main process
