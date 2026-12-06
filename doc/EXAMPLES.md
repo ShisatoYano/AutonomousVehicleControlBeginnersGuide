@@ -211,6 +211,11 @@ Author: Shisato Yano
 
 ## Perception
 
+### CV vs CTRV Motion Prediction
+Compares constant velocity and constant turn rate predictions for moving obstacles  
+Author: Lenin Mookiah  
+![](../src/simulations/perception/cv_ctrv_motion_prediction/cv_ctrv_motion_prediction.gif)  
+
 ### LiDAR Obstacle Sensing
 Simulates an omni-directional LiDAR that detects moving and static obstacles as point clouds  
 Author: Shisato Yano  
