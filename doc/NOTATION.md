@@ -144,7 +144,7 @@ Equations use SI units. In the code, the unit is part of the variable name, so a
 |---|---|---|
 | `_m` | m | `wheel_base_m` |
 | `_rad` | rad | `yaw_rad` |
-| `_deg` | degree (only for parameters that people set by hand, converted to radians before use) | `yaw_rate_noise` in degrees |
+| `_deg` | degree (only for parameters that people set by hand, converted to radians before use) | `yaw_deg` of `SensorParameters` |
 | `_mps` | m/s | `speed_mps` |
 | `_mps2` | m/s² | `accel_mps2` |
 | `_rps` | rad/s | `yaw_rate_rps` |

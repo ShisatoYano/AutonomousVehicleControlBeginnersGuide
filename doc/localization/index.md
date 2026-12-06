@@ -23,4 +23,4 @@ Shown today by `extended_kalman_filter_localization`.
 
 ## Before this chapter
 
-[Chapter 4](/doc/path_tracking/index.md), [Chapter 5](/doc/sensors/index.md), Math background: probability.
+[Chapter 4](/doc/path_tracking/index.md), [Chapter 5](/doc/sensors/index.md), [Math background](/doc/math_background/index.md): probability.
