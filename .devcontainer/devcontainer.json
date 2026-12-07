@@ -49,6 +49,7 @@
                     "/home/dev-user/workspace/src/components/control/stanley",
                     "/home/dev-user/workspace/src/components/course/cubic_spline_course",
                     "/home/dev-user/workspace/src/components/detection/l_shape_fitting",
+                    "/home/dev-user/workspace/src/components/detection/ransac",
                     "/home/dev-user/workspace/src/components/localization/kalman_filter",
                     "/home/dev-user/workspace/src/components/localization/particle_filter",
                     "/home/dev-user/workspace/src/components/mapping/binary",
@@ -126,6 +127,7 @@
                     "/home/dev-user/workspace/src/simulations/perception/lidar_obstacle_sensing",
                     "/home/dev-user/workspace/src/simulations/perception/point_cloud_rectangle_fitting",
                     "/home/dev-user/workspace/src/simulations/perception/point_cloud_search",
+                    "/home/dev-user/workspace/src/simulations/perception/ransac_line_fitting",
                     "/home/dev-user/workspace/src/simulations/perception/sensor_auto_calibration"
                 ]
             }
