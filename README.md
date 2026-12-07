@@ -1,11 +1,11 @@
 # AutonomousVehicleControlBeginnersGuide
-[![Linux_CI](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/actions/workflows/Linux_CI.yml/badge.svg)](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/actions/workflows/Linux_CI.yml) [![Windows_CI](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/actions/workflows/Windows_CI.yml/badge.svg)](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/actions/workflows/Windows_CI.yml) [![MacOS_CI](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/actions/workflows/MacOS_CI.yml/badge.svg)](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/actions/workflows/MacOS_CI.yml) [![Book](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/actions/workflows/Book.yml/badge.svg)](https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/) [![CodeFactor](https://www.codefactor.io/repository/github/shisatoyano/autonomousvehiclecontrolbeginnersguide/badge)](https://www.codefactor.io/repository/github/shisatoyano/autonomousvehiclecontrolbeginnersguide)
+[![Linux_CI](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/actions/workflows/Linux_CI.yml/badge.svg)](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/actions/workflows/Linux_CI.yml) [![Windows_CI](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/actions/workflows/Windows_CI.yml/badge.svg)](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/actions/workflows/Windows_CI.yml) [![MacOS_CI](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/actions/workflows/MacOS_CI.yml/badge.svg)](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/actions/workflows/MacOS_CI.yml) [![Book](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/actions/workflows/Book.yml/badge.svg)](https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/) [![CodeFactor](https://www.codefactor.io/repository/github/shisatoyano/autonomousvehiclecontrolbeginnersguide/badge)](https://www.codefactor.io/repository/github/shisatoyano/autonomousvehiclecontrolbeginnersguide) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24722072.svg)](https://doi.org/10.5281/zenodo.24722072)
 
 **Learn autonomous driving by building it.** Python simulations and an [open textbook](https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/) of self-driving car algorithms (localization, mapping, path planning, path tracking, perception and control), and of the [software architecture](/doc/ARCHITECTURE.md) designed to connect them into one autonomous driving system.
 
 [PythonRobotics](https://github.com/AtsushiSakai/PythonRobotics) shows each robotics algorithm on its own. This project builds one self-driving system and swaps the algorithms inside it. You can already see the idea in localization, where EKF, UKF and a particle filter drive the same course side by side, with the same motion model and GNSS noise settings; the other stages are moving into one shared system step by step (see the [roadmap](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/issues/131)).
 
-**[Read the book](https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/)** · **[See all simulations](/doc/EXAMPLES.md)** · **[Quick start](#quick-start)**
+**[Read the book](https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/)** · **[See all simulations](/doc/EXAMPLES.md)** · **[Quick Start](#quick-start)**
 
 <!-- The same demos as doc/banner.py, which draws the banner of the book's front page from them -->
 <table>
@@ -22,31 +22,31 @@
 </table>
 
 **Where to start**
-- To learn control, read [Chapter 3: The Vehicle Model](https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/vehicle_model/index.html), then [4.2 Pure Pursuit](https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/path_tracking/pure_pursuit.html) and [4.3 Stanley](https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/path_tracking/stanley.html).
-- To learn estimation, read [Chapter 3](https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/vehicle_model/index.html), then [6.2 Extended Kalman filter](https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/localization/extended_kalman_filter.html), and compare it with UKF and a particle filter in [`ekf_ukf_pf_comparison`](/src/simulations/localization/ekf_ukf_pf_comparison).
-- To just run something, follow the [Quick start](#quick-start), then pick any simulation from [the gallery](/doc/EXAMPLES.md).
+- To learn control, read [Chapter 3: Vehicle Model](https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/vehicle_model/index.html), then [4.2 Pure Pursuit](https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/path_tracking/pure_pursuit.html) and [4.3 Stanley Controller](https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/path_tracking/stanley.html).
+- To learn estimation, read [Chapter 3](https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/vehicle_model/index.html), then [6.2 Extended Kalman Filter (EKF)](https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/localization/extended_kalman_filter.html), and compare it with UKF and a particle filter in [`ekf_ukf_pf_comparison`](/src/simulations/localization/ekf_ukf_pf_comparison).
+- To just run something, follow the [Quick Start](#quick-start), then pick any simulation from [the gallery](/doc/EXAMPLES.md).
 
 
 ## Table of Contents
-* [About this project](#about-this-project)
+* [About This Project](#about-this-project)
 * [Requirements](#requirements)
 * [Quick Start](#quick-start)
 * [Examples of Simulation](#examples-of-simulation)
-* [The book](#the-book)
+* [The Book](#the-book)
 * [License](#license)
 * [Citing](#citing)
 * [Use Case](#use-case)
 * [Contribution](#contribution)
-* [Support this project](#support-this-project)
+* [Support This Project](#support-this-project)
 * [Author](#author)
 
 
-## About this project
+## About This Project
 Every algorithm is a small Python simulation with an animation, written to be easy to read rather than fast or complete. You can run each one with a single command, change its parameters and see what happens. Fork it and use it for studying, teaching or your own work.
 
 Beyond single algorithms, the [architecture and roadmap](/doc/ARCHITECTURE.md) describe where the code is heading: stages that pass data to each other through small interfaces, so that one algorithm can be swapped for another, with the true state kept apart from the estimates. The code is moving there step by step.
 
-### Where to go next
+### Where to Go Next
 To run autonomous driving on real vehicles, look at [Autoware](https://autoware.org/), open-source autonomous driving software built on ROS 2. It has the same stages as this book, such as localization, perception, planning and control, and some of the algorithms here, such as Pure Pursuit and MPC, have counterparts there.
 
 
@@ -61,13 +61,13 @@ For options A and B, also set up an X server to display the animations (see the 
 
 
 ## Quick Start
-### 1. Clone this repository
+### 1. Clone This Repository
 ```bash
 $ git clone https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide
 $ cd AutonomousVehicleControlBeginnersGuide
 ```
 
-### 2. Set up the environment
+### 2. Set Up the Environment
 Choose one of the following options.
 
 Note for options A and B: The container shows the animations through your host's X11 display.
@@ -84,7 +84,7 @@ Note for options A and B: The container shows the animations through your host's
 3. Run `Dev Containers: Reopen in Container` from the Command Palette
 4. All required libraries are installed automatically. Run the commands in the following steps in VS Code's terminal
 
-#### B. Docker only
+#### B. Docker Only
 1. Install [Docker](https://www.docker.com/)
 2. Build and start the container, and then open a shell in it
     ```bash
@@ -94,7 +94,7 @@ Note for options A and B: The container shows the animations through your host's
 3. Run the commands in the following steps in this shell. To stop the container, run `docker compose down` on your host
 
 
-#### C. Local (without Docker)
+#### C. Local (Without Docker)
 1. Install [Python 3.14.x](https://www.python.org/)
 2. Create a virtual environment and install the required libraries
     * Linux / macOS:
@@ -110,7 +110,7 @@ Note for options A and B: The container shows the animations through your host's
         > pip install -r requirements.txt
         ```
 
-### 3. Run a simulation
+### 3. Run a Simulation
 Each simulation runs with one command. For example, localization with an Extended Kalman Filter, where the vehicle estimates its position from sensor observations while following a course:
 ```bash
 $ python src/simulations/localization/extended_kalman_filter_localization/extended_kalman_filter_localization.py
@@ -119,7 +119,7 @@ You can find all simulations in [doc/EXAMPLES.md](/doc/EXAMPLES.md).
 
 To try one without installing anything, run the Pure Pursuit path tracking simulation in Google Colab: [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ShisatoYano/AutonomousVehicleControlBeginnersGuide/blob/main/notebooks/pure_pursuit_path_tracking.ipynb)
 
-### 4. (Optional) Run unit tests
+### 4. (Optional) Run Unit Tests
 You can confirm that the environment is set up correctly by running the unit tests.
 ```bash
 $ . run_test_suites.sh
@@ -133,7 +133,7 @@ If this guide helped you understand an algorithm, consider giving the repository
 Every algorithm has a runnable simulation with an animated demo, in these categories: localization, mapping, path planning, path tracking, perception and course generation. The full list with the demo GIFs is generated from `src/simulations`: see [doc/EXAMPLES.md](/doc/EXAMPLES.md).
 
 
-## The book
+## The Book
 The explanations are published as a free web book: **[https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/](https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/)**. Each chapter is planned to add one stage to the system and to explain the theory with equations and figures, show where each equation lives in the code, and suggest experiments to try. It is being written in the open (see the [documentation roadmap](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/issues/165)). Comments and ideas are welcome in the [Book](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/discussions/categories/book) category of Discussions, and anyone can help write a chapter: see the [writing guide](https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/WRITING_GUIDE.html).
 
 
@@ -142,7 +142,7 @@ The explanations are published as a free web book: **[https://shisatoyano.github
 
 
 ## Citing
-If you use this project in your research or teaching, please cite it. Click "Cite this repository" on the right side of the repository page to get the citation in APA or BibTeX format, or see [CITATION.cff](/CITATION.cff).  
+If you use this project in your research or teaching, please cite it. Click "Cite this repository" on the right side of the repository page to get the citation in APA or BibTeX format, or see [CITATION.cff](/CITATION.cff). The DOI [10.5281/zenodo.24722072](https://doi.org/10.5281/zenodo.24722072) always points to the latest release; each release also has its own DOI on Zenodo, for citing the exact version you used.  
 
 
 ## Use Case
@@ -166,7 +166,7 @@ If you are looking for a place to start, see the [good first issues](https://git
 [![Contributors to the Autonomous Vehicle Control Beginners Guide](https://contrib.rocks/image?repo=ShisatoYano/AutonomousVehicleControlBeginnersGuide)](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/graphs/contributors)
 
 
-## Support this project
+## Support This Project
 This project is free and will stay free. If it helps you, you can support it through [GitHub Sponsors](https://github.com/sponsors/ShisatoYano). Your sponsorship pays for:
 - Time to write the [web book](https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/) ([#165](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/issues/165))
 - Time to add algorithms and grow the code into a full navigation system ([#131](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/issues/131))

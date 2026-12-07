@@ -23,6 +23,10 @@ This page defines the symbols and units used in the whole book. Each chapter fol
 | $\delta$ | Steering angle of the front wheels | rad | `steer_rad` |
 | $\mathbf{u}_t = [a, \omega]^\top$ | Input vector of the motion model | - | input arrays (2x1) |
 | $L$ | Wheelbase, the distance between the front and rear axles | m | `wheel_base_m` |
+| $l_r$ | Distance from the rear axle to the center of gravity | m | - |
+| $x_c, y_c$ | Position of the center of gravity in the global frame | m | - |
+| $v_c$ | Speed of the center of gravity | m/s | - |
+| $\beta$ | Sideslip angle: the angle from the heading to the velocity of the center of gravity, toward the inside of the turn (to the left for $\delta > 0$). Not the slip angle of a tire | rad | - |
 | $\Delta t$ | Time step | s | `time_s` |
 
 ## Estimation
@@ -98,6 +102,19 @@ With these symbols, the EKF prediction is $\bar{P}_t = F P_{t-1} F^\top + G Q G^
 | $\boldsymbol{\varepsilon}_{i,k}$, $\Sigma$ | Noise added to a sample, and its covariance | `epsilon`, `Sigma` |
 | $\lambda$ | Temperature of the MPPI weights | `param_lambda` |
 
+## Path planning
+
+| Symbol | Meaning | Unit |
+|---|---|---|
+| $n$, $n'$ | A node of the search graph (a free cell of the grid), and one of its neighbors | - |
+| $c(n, n')$ | Cost of the move from $n$ to $n'$ | cells |
+| $g(n)$ | Cost of the cheapest path found so far from the start to $n$ | cells |
+| $h(n)$ | Heuristic: estimated cost from $n$ to the goal. Not the observation model $h(\mathbf{x})$ of [Estimation](#estimation) | cells |
+| $h^*(n)$ | True cost of the cheapest path from $n$ to the goal | cells |
+| $f(n)$ | Priority of $n$ in the search, $g(n) + w\,h(n)$ | cells |
+| $w$ | Weight of the heuristic in weighted A* | - |
+| $C$, $C^*$ | Cost of the path found, and of a shortest path | cells |
+
 ## Frames
 
 | Frame | Origin and axes |
@@ -157,6 +174,10 @@ This book keeps $Q$ for the input noise and $R$ for the observation noise, as in
 |---|---|---|
 | $\theta$ | $\psi$ | Yaw angle |
 | $L$ | $l_f + l_r$ | Wheelbase |
+| $l_r$ | $l_r$ | Distance from the rear axle to the center of gravity |
+| $x_c, y_c$ | $X, Y$ | Position of the center of gravity |
+| $v_c$ | $V$ | Speed of the center of gravity |
+| $\beta$ | $\beta$ | Sideslip angle, which Rajamani calls the slip angle of the vehicle |
 | $e$, $\theta_e$ | $e_1$, $e_2$ | Lateral and heading errors |
 
 **Automatic Steering Methods for Autonomous Automobile Path Tracking** (J. M. Snider, CMU-RI-TR-09-08, 2009), Stanley controller:

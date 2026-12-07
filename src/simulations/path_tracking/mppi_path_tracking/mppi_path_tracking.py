@@ -44,7 +44,7 @@ def main():
     course = CubicSplineCourse([0.0, 10.0, 25, 40, 50], [0.0, 4, -12, 20, -13], 20)
     vis.add_object(course)
 
-    spec = VehicleSpecification(area_size=20.0)
+    spec = VehicleSpecification(area_size_m=20.0)
     state = State(color=spec.color)
 
     mppi = MppiController(
@@ -74,6 +74,8 @@ def main():
     if not show_plot:
         vis.not_show_plot()
     vis.draw()
+
+    return vehicle, course
 
 
 if __name__ == "__main__":
