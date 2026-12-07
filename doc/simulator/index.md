@@ -76,3 +76,29 @@ Run it from the repository root with `python doc/simulator/visualize_world.py`.
 - **Order of the objects.** The objects are drawn and updated one after another, in the order they were added. An object that reads another object's state in its update sees that object already moved to $t_{i+1}$ if it was added earlier, and still at $t_i$ if it was added later. Stages that depend on each other in the same step are therefore connected directly in the code (for example, the vehicle calls its controller in its own update).
 
 The simulator's code (the visualizer class and its loop) will change with the code roadmap ([#112](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/issues/112)). Its walkthrough is added to this chapter after that change.
+
+## Check your understanding
+
+1. A simulation runs for $T = 10$ s with $\Delta t = 0.1$ s. How many steps does it have? If you halve $\Delta t$ to 0.05 s, why does the number of steps not double?
+
+   <details><summary>Answer</summary>
+
+   Equation (1) gives $N = 10 / 0.1 + 1 = 101$ steps, from $t_0 = 0$ s to $t_{100} = 10$ s. With $\Delta t = 0.05$ s it gives $N = 201$, not 202: halving $\Delta t$ doubles $T / \Delta t$, but the $+1$ is the step at $t_0 = 0$, which is counted once for any $\Delta t$.
+
+   </details>
+
+2. Object A reads the position of object B in its `update()`. What time does that position belong to if B was added to the world before A, and if B was added after A?
+
+   <details><summary>Answer</summary>
+
+   The objects are updated one after another in the order they were added (Limits, "Order of the objects"). If B was added before A, B has already moved, so A sees B at $t_{i+1}$. If B was added after A, B hasn't moved yet, so A sees B at $t_i$. This is why stages that depend on each other in the same step are connected directly in the code.
+
+   </details>
+
+3. Why can a later chapter add a localizer to the world without changing the simulator?
+
+   <details><summary>Answer</summary>
+
+   The simulator doesn't know what an object is. It only calls `draw(axes, elems)` and, if the object has it, `update(time_s)` on every object it was given (2.2, "What an object needs"). A localizer that has these two methods is one more object in the loop, so the simulator's code stays the same.
+
+   </details>
