@@ -163,7 +163,7 @@ For this to work, a missing stage has a defined, visible default:
 
 ### Decision: package structure
 
-Scripts currently load modules with `sys.path.append(...)` (282 calls in 41 simulations). As modules start to depend on each other through shared interfaces, this gets harder to follow and risks silent name collisions. In Phase 1 we move to an installable package (`pip install -e .`, then `from <package>.control.pure_pursuit import PurePursuitController`). Until then, new code keeps following the current `sys.path.append(...)` convention.
+Scripts currently load modules with `sys.path.append(...)` (about 300 calls in over 40 scripts). As modules start to depend on each other through shared interfaces, this gets harder to follow and risks silent name collisions. In Phase 1 we move to an installable package (`pip install -e .`, then `from <package>.control.pure_pursuit import PurePursuitController`). Until then, new code keeps following the current `sys.path.append(...)` convention.
 
 The package is also meant to be imported by other projects, not only by the simulations in this repository. For this, each algorithm is split into three parts:
 
