@@ -3,7 +3,7 @@ ransac_line_fitting.py
 
 Title: Line Fitting with RANSAC
 Description: Fits a line to a wall in a LiDAR scan with RANSAC and compares it with least squares
-Author: Claude
+Author: jay23606
 """
 
 # import path setting
@@ -60,9 +60,10 @@ def sense_scan_points(small_obstacles: list[Obstacle]) -> np.ndarray:
     return: Points array, shape (2, N), [x_m, y_m] in each column, in the sensor frame
     """
 
-    # create obstacle instances: a long thin wall and the small obstacles in front of it
+    # create obstacle instances: a thin wall from x = -10 m to 10 m and the small obstacles in front of it
+    # (length_m and width_m are half sizes, so the wall spans y = 7.5 m to 8.5 m)
     obst_list = ObstacleList()
-    obst_list.add_obstacle(Obstacle(State(x_m=20.0, y_m=8.0), length_m=20, width_m=0.5))
+    obst_list.add_obstacle(Obstacle(State(x_m=0.0, y_m=8.0), length_m=10, width_m=0.5))
     for obstacle in small_obstacles:
         obst_list.add_obstacle(obstacle)
 
@@ -81,8 +82,11 @@ def main():
     Main process function
     """
 
-    # the true wall is the line y = 8.0 (a = 0, b = 1, c = -8.0)
-    true_line = np.array([0.0, 1.0, -8.0])
+    # fix the seed of the LiDAR noise so that the results are the same in every run
+    np.random.seed(0)
+
+    # the LiDAR sees the near face of the wall at y = 7.5 m (a = 0, b = 1, c = -7.5)
+    true_line = np.array([0.0, 1.0, -7.5])
     threshold_m, max_iterations = 0.1, 100
     p_success = 0.99
 
@@ -102,10 +106,14 @@ def main():
         ransac_line, inlier_mask = ransac.fit(points_xy)
         ls_line = least_squares_line(points_xy)
 
+        # the points on the wall lie within 1 m of its center line y = 8.0 m, and the small obstacles are below y = 5.0 m,
+        # so the outlier ratio is counted from the scene, not from the inliers found by RANSAC
+        wall_mask = np.abs(points_xy[1] - 8.0) < 1.0
+        w_ratio = np.count_nonzero(wall_mask) / points_xy.shape[1]
+
         # number of iterations N = log(1 - p) / log(1 - w^2) for success probability p and inlier ratio w
-        w_ratio = np.count_nonzero(inlier_mask) / points_xy.shape[1]
         required_iterations = np.log(1.0 - p_success) / np.log(1.0 - w_ratio ** 2)
-        print(f"[{name}] points: {points_xy.shape[1]}, inliers: {np.count_nonzero(inlier_mask)}, "
+        print(f"[{name}] points: {points_xy.shape[1]}, RANSAC inliers: {np.count_nonzero(inlier_mask)}, "
               f"outlier ratio: {1.0 - w_ratio:.2f}")
         print(f"[{name}] angle error RANSAC: {angle_error_deg(ransac_line, true_line):.3f} deg")
         print(f"[{name}] angle error least squares: {angle_error_deg(ls_line, true_line):.3f} deg")
@@ -117,7 +125,7 @@ def main():
         # draw the scan and the lines
         fig, ax = plt.subplots()
         ax.set_aspect("equal")
-        ax.set_xlim(-10, 35)
+        ax.set_xlim(-15, 15)
         ax.set_ylim(-5, 15)
         ax.set_xlabel("x [m]")
         ax.set_ylabel("y [m]")

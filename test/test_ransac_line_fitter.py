@@ -1,7 +1,7 @@
 """
 Test of line fitting component with RANSAC
 
-Author: Claude
+Author: jay23606
 """
 
 from pathlib import Path

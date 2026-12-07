@@ -1,7 +1,7 @@
 """
 ransac_line_fitter.py
 
-Author: Claude
+Author: jay23606
 """
 
 import numpy as np
