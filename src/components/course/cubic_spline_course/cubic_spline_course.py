@@ -25,6 +25,8 @@ from angle_lib import pi_to_pi
 class CubicSplineCourse:
     """
     Course generation class by Cubic spline interpolation
+    This is described in section 4.1 of the book:
+    https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/path_tracking/cubic_spline.html
     """
 
     def __init__(self, x_ref_points, y_ref_points, target_speed_kmph, resolution=0.1, color='r'):

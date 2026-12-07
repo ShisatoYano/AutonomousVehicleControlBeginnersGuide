@@ -56,6 +56,22 @@ class MppiController:
     control cost term (param_gamma * u.T @ inv(Sigma) @ v), and optional smoothing.
     Control input is (steer_rad, accel_mps2); outputs match vehicle interface
     (accel, yaw_rate, steer for draw).
+
+    The equation numbers below are those of section 10.4 of the book:
+    https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/optimal_control/mppi.html
+
+    v_ik = clip(u_k + eps_ik), eps_ik ~ N(0, Sigma)                        (1)
+    J_i = sum_k (e_ik^T W e_ik + gamma u_k^T Sigma^-1 v_ik)
+          + e_iN^T W_N e_iN                                              (2)
+    w_i = exp(-(J_i - rho) / lambda)
+          / sum_j exp(-(J_j - rho) / lambda), rho = min_j J_j            (3)
+    u_k <- clip(u_k + sum_i w_i eps_ik)                                   (4)
+    If moving_average_window >= 2, sum_i w_i eps_ik is moving-average smoothed before clip.
+
+    Code: samples use k (self.K), time steps use t (self.T); book i -> k and book k -> t.
+
+    lambda and gamma are param_lambda and param_gamma. A param_exploration
+    fraction uses clip(eps_ik) instead.
     """
 
     def __init__(
