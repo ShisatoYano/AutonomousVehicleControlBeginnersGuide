@@ -283,6 +283,12 @@ Code: [src/simulations/perception/point_cloud_search](/src/simulations/perceptio
 ![Point Cloud Nearest Neighbor Search (kd-tree)](../src/simulations/perception/point_cloud_search/search_nearest_neighbor_kd_tree.png)  
 ![Point Cloud Nearest Neighbor Search (kd-tree)](../src/simulations/perception/point_cloud_search/search_neighbor_points_kd_tree.png)  
 
+### RANSAC Line Fitting
+Finds a wall in a LiDAR scan with RANSAC, while a least-squares line of the same points is pulled away by the obstacles in front of the wall  
+Author: Mohammed Shoaib Choudry  
+Code: [src/simulations/perception/ransac_line_fitting](/src/simulations/perception/ransac_line_fitting)  
+![RANSAC Line Fitting](../src/simulations/perception/ransac_line_fitting/ransac_line_fitting.gif)  
+
 ### Sensor's Extrinsic Parameters Estimation
 Estimates the LiDAR's mounting position and angle on the vehicle with an Unscented Kalman Filter  
 Author: Shisato Yano  
