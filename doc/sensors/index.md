@@ -130,6 +130,32 @@ The sensors' code will change with the code roadmap ([#131](https://github.com/S
 - **Independent noise.** The noise of (3) and (5) is drawn anew at every step. Real GNSS errors change slowly and can jump, for example when signals reflect off buildings (multipath), so neighboring observations have similar errors.
 - **No delay.** Every measurement arrives in the step it is taken, with no latency.
 
+## Check your understanding
+
+1. Two obstacles lie in the same direction from the LiDAR, one 10 m away and one 20 m away. Which one does the LiDAR see in that direction, and why?
+
+   <details><summary>Answer</summary>
+
+   It sees the obstacle at 10 m. Each beam keeps only the nearest point in its direction (5.2, "One return per beam"), so the point at 10 m replaces the point at 20 m in that beam. The far obstacle is seen only in beams where the near one doesn't cover it, as in the figure of 5.2.
+
+   </details>
+
+2. With the default noise, how large is the range error of a point 30 m away? Why is it larger than for a point 10 m away?
+
+   <details><summary>Answer</summary>
+
+   Equation (3) gives the range noise a standard deviation of $c_r\, r = 0.005 \times 30 = 0.15$ m, so about two thirds of the returns are within 0.15 m of the true range. At 10 m it is only 0.05 m, because the standard deviation grows in proportion to the range.
+
+   </details>
+
+3. Why can't the sensor's mounting position be estimated while the vehicle drives straight?
+
+   <details><summary>Answer</summary>
+
+   On a straight line the rotation of one step is $\Delta\theta = 0$, so $\mathrm{Rot}(\Delta\theta) - I$ is zero and $(l_x, l_y)$ drops out of the sensor's motion (5.4, "The vehicle has to turn"). Every mounting position then moves the sensor the same way, so the measurements cannot tell them apart. Only the turns make the position observable.
+
+   </details>
+
 ## References
 
 1. S. Thrun, W. Burgard and D. Fox, "Probabilistic Robotics", MIT Press, 2005. Chapter 6, measurement models of range finders.
