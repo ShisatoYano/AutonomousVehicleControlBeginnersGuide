@@ -11,7 +11,7 @@ Vehicle localization in Python with the Kalman filter, the extended Kalman filte
 - 6.1 The Kalman Filter in One Dimension: [`kalman_filter_1d`](/src/simulations/localization/kalman_filter_1d)
 - [6.2 Extended Kalman Filter (EKF)](/doc/localization/extended_kalman_filter.md): [`extended_kalman_filter_localization`](/src/simulations/localization/extended_kalman_filter_localization)
 - 6.3 Unscented Kalman Filter (UKF): [`unscented_kalman_filter_localization`](/src/simulations/localization/unscented_kalman_filter_localization)
-- 6.4 Particle Filter: [`particle_filter_localization`](/src/simulations/localization/particle_filter_localization)
+- [6.4 Particle Filter](/doc/localization/particle_filter.md): [`particle_filter_localization`](/src/simulations/localization/particle_filter_localization)
 - 6.5 Comparing the Filters: [`ekf_vs_ukf_comparison`](/src/simulations/localization/ekf_vs_ukf_comparison), [`ekf_ukf_pf_comparison`](/src/simulations/localization/ekf_ukf_pf_comparison)
 - 6.6 (Planned) EKF SLAM, [#64](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/issues/64)
 
