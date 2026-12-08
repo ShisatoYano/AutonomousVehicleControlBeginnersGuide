@@ -4,15 +4,16 @@ potential_field_map.py
 Author: Panav Arpit Raaj
 """
 
-from grid_map import FloatGrid
-from grid_map import GridMap
 import numpy as np
 import json
 import sys
 from pathlib import Path
 import matplotlib.patches as patches
 import matplotlib.cm as cm
+
 sys.path.append(str(Path(__file__).absolute().parent) + "/../grid")
+from grid_map import FloatGrid
+from grid_map import GridMap
 
 
 class PotentialFieldMap:

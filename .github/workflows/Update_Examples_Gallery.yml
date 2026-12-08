@@ -13,6 +13,7 @@ on:
       - '.github/workflows/Update_Examples_Gallery.yml'
       # Restore hand edits right after merge so they don't vanish unnoticed later
       - 'doc/EXAMPLES.md'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -28,12 +29,15 @@ jobs:
     name: Update doc/EXAMPLES.md
 
     steps:
+    # main can move while this run waits for a runner, so build from the latest main, not the commit of the event
     - uses: actions/checkout@v7
+      with:
+        ref: main
 
     - name: Setup python
       uses: actions/setup-python@v7
       with:
-        python-version: '3.13'
+        python-version: '3.14'
 
     # The script uses only the standard library, so no dependency install is needed
     - name: Generate examples gallery
@@ -50,4 +54,14 @@ jobs:
         git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
         git add doc/EXAMPLES.md
         git commit -m "docs: 📝 regenerate doc/EXAMPLES.md"
-        git push
+        for attempt in 1 2 3; do
+          if git pull --rebase origin main && git push; then
+            exit 0
+          fi
+          # A rebase that stopped on a conflict would make every later attempt fail
+          git rebase --abort 2> /dev/null || true
+          echo "Push attempt $attempt failed"
+          sleep 5
+        done
+        echo "Could not push doc/EXAMPLES.md after 3 attempts"
+        exit 1

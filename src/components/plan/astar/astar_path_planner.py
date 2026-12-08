@@ -157,7 +157,7 @@ class AStarPathPlanner:
     def is_valid(self, x, y):
         """
         Check if a grid cell is within bounds and not an obstacle.
-        Converts world coordinates to grid indices, accounting for negative min values.
+        x is the column index and y the row index of the grid, so the grid is read as self.grid[y, x].
         """
         # Check if indices are within bounds and not an obstacle
         return (0 <= x < self.grid.shape[1] and
@@ -273,8 +273,8 @@ class AStarPathPlanner:
             sparse_path: A sparse path with evenly spaced world coordinates.
         """
         if len(path) <= num_points:
-            # If the path already has fewer points than num_points, return as-is
-            return path
+            # The path is already short enough: keep every point, in world coordinates
+            return [self._grid_to_world(node) for node in path]
 
         # Use linear spacing to select points
         indices = np.linspace(0, len(path) - 1, num_points, dtype=int)

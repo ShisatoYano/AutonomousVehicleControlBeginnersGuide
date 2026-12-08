@@ -1,4 +1,4 @@
-# Chapter 12: Avoiding Obstacles
+# Chapter 12: Obstacle Avoidance
 
 ```{note}
 This chapter is planned. This page lists what it will cover and the simulations that already exist for it.
@@ -8,7 +8,9 @@ Plan locally around obstacles that the global route doesn't know about, in the l
 
 ## Sections
 
-- 12.1 VFH polar histogram: [`vfh_polar_histogram_construction`](/src/simulations/mapping/vfh_polar_histogram_construction)
+- 12.1 Vector Field Histogram (VFH): [`vfh_polar_histogram_construction`](/src/simulations/mapping/vfh_polar_histogram_construction)
+- 12.2 Dynamic Window Approach (DWA): [`dynamic_window_approach`](/src/simulations/path_planning/dynamic_window_approach)
+- 12.3 Automatic Emergency Braking (AEB): [`aeb_emergency_braking`](/src/simulations/path_tracking/aeb_emergency_braking)
 
 ## Before this chapter
 

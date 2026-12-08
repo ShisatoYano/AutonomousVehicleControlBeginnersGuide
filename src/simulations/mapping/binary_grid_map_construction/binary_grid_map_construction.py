@@ -54,7 +54,8 @@ def main():
 
     # set simulation parameters
     x_lim, y_lim = MinMax(-5, 55), MinMax(-20, 25)
-    vis = GlobalXYVisualizer(x_lim, y_lim, TimeParameters(span_sec=25), show_zoom=False)
+    gif_path = str(Path(__file__).absolute().parent / "binary_grid_map_construction.gif")
+    vis = GlobalXYVisualizer(x_lim, y_lim, TimeParameters(span_sec=25), show_zoom=False, gif_name=gif_path)
 
     # create course data instance
     course = CubicSplineCourse([0.0, 10.0, 25, 40, 50],

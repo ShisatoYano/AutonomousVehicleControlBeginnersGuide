@@ -23,6 +23,10 @@ This page defines the symbols and units used in the whole book. Each chapter fol
 | $\delta$ | Steering angle of the front wheels | rad | `steer_rad` |
 | $\mathbf{u}_t = [a, \omega]^\top$ | Input vector of the motion model | - | input arrays (2x1) |
 | $L$ | Wheelbase, the distance between the front and rear axles | m | `wheel_base_m` |
+| $l_r$ | Distance from the rear axle to the center of gravity | m | - |
+| $x_c, y_c$ | Position of the center of gravity in the global frame | m | - |
+| $v_c$ | Speed of the center of gravity | m/s | - |
+| $\beta$ | Sideslip angle: the angle from the heading to the velocity of the center of gravity, toward the inside of the turn (to the left for $\delta > 0$). Not the slip angle of a tire | rad | - |
 | $\Delta t$ | Time step | s | `time_s` |
 
 ## Estimation
@@ -39,6 +43,8 @@ This page defines the symbols and units used in the whole book. Each chapter fol
 | $H = \partial h / \partial \mathbf{x}$ | Jacobian of the observation model |
 | $Q$ | Covariance of the input (process) noise |
 | $R$ | Covariance of the observation noise |
+| $\boldsymbol{\varepsilon}_t$, $\sigma_a$, $\sigma_\omega$ | Input noise added to $\mathbf{u}_t$, $\boldsymbol{\varepsilon}_t \sim \mathcal{N}(\mathbf{0}, Q)$ with $Q = \mathrm{diag}(\sigma_a^2, \sigma_\omega^2)$, the standard deviations of the acceleration (m/s²) and the yaw rate (rad/s). Not the sample noise $\boldsymbol{\varepsilon}_{i,k}$ of MPPI, whose standard deviations [10.4](optimal_control/mppi.md) also writes $\sigma_\delta$, $\sigma_a$ |
+| $\boldsymbol{\eta}_t$, $\sigma_x$, $\sigma_y$ | Observation noise of a GNSS position, $\boldsymbol{\eta}_t \sim \mathcal{N}(\mathbf{0}, R)$ with $R = \mathrm{diag}(\sigma_x^2, \sigma_y^2)$, the standard deviations in m |
 | $S$ | Covariance of the innovation $\mathbf{z}_t - h(\bar{\mathbf{x}}_t)$ |
 | $K$ | Kalman gain |
 
@@ -70,6 +76,17 @@ With these symbols, the EKF prediction is $\bar{P}_t = F P_{t-1} F^\top + G Q G^
 | $\alpha$ | Angle from the vehicle's heading to the look-ahead point | rad |
 | $k$ | Gain of a controller (each chapter states which one) | - |
 
+## Perception
+
+| Symbol | Meaning | Unit | In the code |
+|---|---|---|---|
+| $\mathbf{p}_i$, $n$ | Source points of a point cloud, and their number | m, - | `scan_points_list` |
+| $\mathbf{q}$ | Query point of a search | m | `target_point` |
+| $k$ | Number of coordinates of a point (the k of kd-tree) | - | `get_dimension()` |
+| $j$, $\ell$ | Axis that a kd-tree node splits on, and the node's depth | - | `axis`, `depth` |
+| $\mathbf{s}$ | Point stored in a kd-tree node | m | `node.data` |
+| $d_{\min}$ | Distance to the nearest point found so far | m | `min_dist` |
+| $r_s$ | Radius of a radius search | m | `r` |
 
 ## Optimal control
 
@@ -84,6 +101,19 @@ With these symbols, the EKF prediction is $\bar{P}_t = F P_{t-1} F^\top + G Q G^
 | $M$, $i$ | Number of samples of MPPI, and the index of a sample | `number_of_samples_K` |
 | $\boldsymbol{\varepsilon}_{i,k}$, $\Sigma$ | Noise added to a sample, and its covariance | `epsilon`, `Sigma` |
 | $\lambda$ | Temperature of the MPPI weights | `param_lambda` |
+
+## Path planning
+
+| Symbol | Meaning | Unit |
+|---|---|---|
+| $n$, $n'$ | A node of the search graph (a free cell of the grid), and one of its neighbors | - |
+| $c(n, n')$ | Cost of the move from $n$ to $n'$ | cells |
+| $g(n)$ | Cost of the cheapest path found so far from the start to $n$ | cells |
+| $h(n)$ | Heuristic: estimated cost from $n$ to the goal. Not the observation model $h(\mathbf{x})$ of [Estimation](#estimation) | cells |
+| $h^*(n)$ | True cost of the cheapest path from $n$ to the goal | cells |
+| $f(n)$ | Priority of $n$ in the search, $g(n) + w\,h(n)$ | cells |
+| $w$ | Weight of the heuristic in weighted A* | - |
+| $C$, $C^*$ | Cost of the path found, and of a shortest path | cells |
 
 ## Frames
 
@@ -114,7 +144,7 @@ Equations use SI units. In the code, the unit is part of the variable name, so a
 |---|---|---|
 | `_m` | m | `wheel_base_m` |
 | `_rad` | rad | `yaw_rad` |
-| `_deg` | degree (only for parameters that people set by hand, converted to radians before use) | `yaw_rate_noise` in degrees |
+| `_deg` | degree (only for parameters that people set by hand, converted to radians before use) | `yaw_deg` of `SensorParameters` |
 | `_mps` | m/s | `speed_mps` |
 | `_mps2` | m/s² | `accel_mps2` |
 | `_rps` | rad/s | `yaw_rate_rps` |
@@ -144,6 +174,10 @@ This book keeps $Q$ for the input noise and $R$ for the observation noise, as in
 |---|---|---|
 | $\theta$ | $\psi$ | Yaw angle |
 | $L$ | $l_f + l_r$ | Wheelbase |
+| $l_r$ | $l_r$ | Distance from the rear axle to the center of gravity |
+| $x_c, y_c$ | $X, Y$ | Position of the center of gravity |
+| $v_c$ | $V$ | Speed of the center of gravity |
+| $\beta$ | $\beta$ | Sideslip angle, which Rajamani calls the slip angle of the vehicle |
 | $e$, $\theta_e$ | $e_1$, $e_2$ | Lateral and heading errors |
 
 **Automatic Steering Methods for Autonomous Automobile Path Tracking** (J. M. Snider, CMU-RI-TR-09-08, 2009), Stanley controller:

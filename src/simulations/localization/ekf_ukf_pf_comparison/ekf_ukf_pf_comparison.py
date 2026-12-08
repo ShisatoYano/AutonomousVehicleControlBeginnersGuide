@@ -2,7 +2,7 @@
 ekf_ukf_pf_comparison.py
 
 Title: EKF vs UKF vs Particle Filter Comparison
-Description: Compares EKF, UKF and Particle Filter localization with the same motion model, GNSS observations and noise
+Description: Compares EKF, UKF and Particle Filter localization with the same motion model and GNSS noise settings
 Author: Sahruday Patti
 """
 
@@ -101,7 +101,7 @@ def main():
     vis.add_object(course)
 
     # create vehicle's spec instance
-    spec = VehicleSpecification(area_size=20.0)
+    spec = VehicleSpecification(area_size_m=20.0)
     
     # Common sensor with same noise for all vehicles
     gnss = Sensors(gnss=Gnss(x_noise_std=1.0, y_noise_std=1.0, color='g'))

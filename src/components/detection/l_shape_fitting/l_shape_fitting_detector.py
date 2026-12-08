@@ -13,7 +13,6 @@ import sys
 import copy
 import itertools
 import numpy as np
-from collections import deque
 from pathlib import Path
 from math import sin, cos
 
@@ -76,33 +75,18 @@ class LShapeFittingDetector:
         MIN_RNG_TH_M as a minimum term.
 
         point_cloud: Input original point cloud
-        Return list of small clusters
+        Return list of small clusters, one neighborhood per point. Neighborhoods
+        that share points are joined into one cluster per object by _merge_clusters
         """
-        
+
+        tree = KdTree(point_cloud)
+
         clusters_list = []
-
-        points_checked = {point: False for point in point_cloud}
-        points_queue = deque()
-        
         for point in point_cloud:
-            if not points_checked[point]:
-                points_queue.append(point)
+            seg_rng_th = self.MIN_RNG_TH_M + self.RNG_TH_RATE * point.get_distance_m()
+            neighbor_points = tree.search_neighbor_points_within_r(point, r=seg_rng_th)
+            clusters_list.append(set(neighbor_points))
 
-                while len(points_queue) > 0:
-                    popped_point = points_queue.popleft()
-                    
-                    if not points_checked[popped_point]:
-                        point_distance_m = popped_point.get_distance_m()
-                        seg_rng_th = self.MIN_RNG_TH_M + self.RNG_TH_RATE * point_distance_m
-                        
-                        tree = KdTree(point_cloud)
-                        neighbor_points = tree.search_neighbor_points_within_r(popped_point, r=seg_rng_th)
-                        cluster = set(neighbor_points)
-                        
-                        points_checked[popped_point] = True
-                
-                clusters_list.append(cluster)
-        
         return clusters_list
 
     def _merge_clusters(self, cluster_list):
@@ -265,7 +249,11 @@ class LShapeFittingDetector:
         for cluster in clusters_list:
             array_list = [point.get_point_array() for point in list(cluster)]
             integrated_array = np.concatenate(array_list, 1)
-            rectangles_list.append(self._calculate_rectangle(integrated_array))
+            # A cluster is a set, whose order follows the points' object ids and
+            # changes from run to run. Sort the points by x, then y, so that the
+            # fitting gets them in the same order for the same input.
+            sorted_indices = np.lexsort((integrated_array[1, :], integrated_array[0, :]))
+            rectangles_list.append(self._calculate_rectangle(integrated_array[:, sorted_indices]))
 
         self.latest_rectangles_list = rectangles_list
 

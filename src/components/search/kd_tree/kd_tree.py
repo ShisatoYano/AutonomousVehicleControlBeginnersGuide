@@ -32,6 +32,8 @@ class Node:
 class KdTree:
     """
     Searching by kd-tree algorithm class
+    This is described in section 9.1 of the book:
+    https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/perception/kd_tree.html
     """
 
     def __init__(self, scan_points_list):
@@ -40,7 +42,7 @@ class KdTree:
         scan_points_list: list of ScanPoint object from LiDAR/Radar
         """
 
-        self.root = self._build_tree(scan_points_list)
+        self.root = self._build_tree(list(scan_points_list))
         self.candidates_stack = []
         
     
@@ -97,13 +99,21 @@ class KdTree:
         node: node object of kd-tree
         """
         
-        if node:
-            axis = node.axis
-            diff_axis = abs(target_point_array[axis] - node.data.get_point_array()[axis])
-            if search_radius >= diff_axis: 
-                self.candidates_stack.append(node)
-            self._search_nearest_neighbor_candidates(target_point_array, search_radius, node.left_child)
-            self._search_nearest_neighbor_candidates(target_point_array, search_radius, node.right_child)
+        if not node: return
+
+        axis = node.axis
+        diff_axis = target_point_array[axis] - node.data.get_point_array()[axis]
+        if search_radius >= abs(diff_axis):
+            self.candidates_stack.append(node)
+
+        if diff_axis <= 0:
+            near_child, far_child = node.left_child, node.right_child
+        else:
+            near_child, far_child = node.right_child, node.left_child
+
+        self._search_nearest_neighbor_candidates(target_point_array, search_radius, near_child)
+        if search_radius >= abs(diff_axis):
+            self._search_nearest_neighbor_candidates(target_point_array, search_radius, far_child)
 
     def search_nearest_neighbor_point(self, target_point):
         """

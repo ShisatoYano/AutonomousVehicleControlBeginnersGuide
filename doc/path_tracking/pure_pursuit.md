@@ -1,6 +1,6 @@
 # 4.2 Pure Pursuit
 
-The Pure Pursuit controller for path tracking explained, with its equations, the adaptive look-ahead distance and a Python simulation. Pure Pursuit steers a vehicle along a course by choosing a point on the course some distance ahead and driving the circular arc that reaches it. After this section, you can derive its steering angle from the geometry of the [kinematic bicycle model](../vehicle_model/index.md), and explain how the look-ahead distance changes the way the vehicle follows the course.
+The Pure Pursuit controller for path tracking explained, with its equations, the adaptive look-ahead distance and a Python simulation. Pure Pursuit steers a vehicle along a course by choosing a point on the course some distance ahead and driving the circular arc that reaches it. After this section, you can derive its steering angle from the geometry of the [kinematic bicycle model](../vehicle_model/kinematic_bicycle_model.md), and explain how the look-ahead distance changes the way the vehicle follows the course.
 
 ## Problem and intuition
 
@@ -13,6 +13,8 @@ The distance to the point, the **look-ahead distance**, is the controller's only
 ![Pure Pursuit controller tracking a course in the simulation](/src/simulations/path_tracking/pure_pursuit_path_tracking/pure_pursuit_path_tracking.gif)
 
 **Run it** from the repository root: `python src/simulations/path_tracking/pure_pursuit_path_tracking/pure_pursuit_path_tracking.py` ([code on GitHub](/src/simulations/path_tracking/pure_pursuit_path_tracking)), and the adaptive version with `python src/simulations/path_tracking/adaptive_pure_pursuit_path_tracking/adaptive_pure_pursuit_path_tracking.py` ([code on GitHub](/src/simulations/path_tracking/adaptive_pure_pursuit_path_tracking))
+
+**Run it in the browser** without installing anything: [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ShisatoYano/AutonomousVehicleControlBeginnersGuide/blob/main/notebooks/pure_pursuit_path_tracking.ipynb)
 
 ## Theory
 
@@ -55,13 +57,13 @@ $e_p$ is the lateral offset of the look-ahead point in the vehicle's frame: how 
 
 ### From the arc to the steering angle
 
-In the kinematic bicycle model, a steering angle $\delta$ makes the rear axle drive a circle of radius $R = L / \tan\delta$ (equation (1) of [Chapter 3](../vehicle_model/index.md)), where $L$ is the wheelbase. Setting it equal to (2) and solving for $\delta$ gives the steering law of Pure Pursuit:
+In the kinematic bicycle model, a steering angle $\delta$ makes the rear axle drive a circle of radius $R = L / \tan\delta$ (equation (1) of [3.1](../vehicle_model/kinematic_bicycle_model.md)), where $L$ is the wheelbase. Setting it equal to (2) and solving for $\delta$ gives the steering law of Pure Pursuit:
 
 $$
 \delta = \arctan\frac{2L\sin\alpha}{l_d} \tag{4}
 $$
 
-The vehicle model of this project takes a yaw rate as its input, so the steering angle is turned into a yaw rate with equation (3) of [Chapter 3](../vehicle_model/index.md):
+The vehicle model of this project takes a yaw rate as its input, so the steering angle is turned into a yaw rate with equation (3) of [3.1](../vehicle_model/kinematic_bicycle_model.md):
 
 $$
 \omega = \frac{v\tan\delta}{L} = \frac{2v\sin\alpha}{l_d} = v\,\kappa \tag{5}

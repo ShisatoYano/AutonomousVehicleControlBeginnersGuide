@@ -8,18 +8,18 @@ Optimal control for path tracking in Python: LQR, model predictive control (MPC)
 
 ## Sections
 
-- 10.1 Linearization and discretization of the vehicle model
-- 10.2 LQR: [`lqr_path_tracking`](/src/simulations/path_tracking/lqr_path_tracking)
-- [10.3 Model predictive control (MPC)](/doc/optimal_control/mpc.md): [`mpc_path_tracking`](/src/simulations/path_tracking/mpc_path_tracking)
-- [10.4 Model predictive path integral control (MPPI)](/doc/optimal_control/mppi.md): [`mppi_path_tracking`](/src/simulations/path_tracking/mppi_path_tracking)
+- 10.1 Linearization and Discretization of the Vehicle Model
+- 10.2 Linear Quadratic Regulator (LQR): [`lqr_path_tracking`](/src/simulations/path_tracking/lqr_path_tracking)
+- [10.3 Model Predictive Control (MPC)](/doc/optimal_control/mpc.md): [`mpc_path_tracking`](/src/simulations/path_tracking/mpc_path_tracking)
+- [10.4 Model Predictive Path Integral Control (MPPI)](/doc/optimal_control/mppi.md): [`mppi_path_tracking`](/src/simulations/path_tracking/mppi_path_tracking)
 - 10.5 Iterative LQR (iLQR): [`ilqr_path_tracking`](/src/simulations/path_tracking/ilqr_path_tracking)
 
 ## The system so far
 
-The geometric controller of [Chapter 4](/doc/path_tracking/index.md) is swapped for an optimal controller, and the two are compared on the same course.
+The geometric controller of [Chapter 4](/doc/path_tracking/index.md) is planned to be swapped for an optimal controller, and the two compared on the same course.
 
 Shown today by `mpc_path_tracking`.
 
 ## Before this chapter
 
-[Chapter 4](/doc/path_tracking/index.md), [Chapter 6](/doc/localization/index.md), Math background: linear algebra, linearization, optimization.
+[Chapter 4](/doc/path_tracking/index.md), [Chapter 6](/doc/localization/index.md), [Math background](/doc/math_background/index.md): linear algebra, linearization, optimization.

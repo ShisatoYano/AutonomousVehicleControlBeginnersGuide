@@ -11,20 +11,26 @@ import bisect
 class CubicSpline:
     """
     1D Cubic Spline class
-    Each section between two points are approximated as the following equation
-    y_i = a_i + b_i * (x - x_i) + c_i * (x - x_i)^2 + d_i * (x - x_i)^3
+    The equation numbers below are those of section 4.1 of the book:
+    https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/path_tracking/cubic_spline.html
+
+    For the n + 1 points x_0 ... x_n (book's S_i(s)):
+    S_i(x) = a_i + b_i (x - x_i) + c_i (x - x_i)^2 + d_i (x - x_i)^3,     (1)
+    x_i <= x <= x_{i+1}.
+
+    c_0 = c_n = 0 (zero second derivative at both ends).                   (5)
     """
 
     def __init__(self, x_points, y_points):
         """
         Constructor
-        x_points: List of x coordinate points. This must be stored in ascending order.
+        x_points: List of x coordinate points. This must be stored in strictly ascending order.
         y_points: List of y coordinate points.
         """
         
         h = np.diff(x_points)
-        if np.any(h < 0):
-            raise ValueError("X coordinate points must be stored in ascending order")
+        if np.any(h <= 0):
+            raise ValueError("X coordinate points must be stored in strictly ascending order")
         
         self.a, self.b, self.c, self.d = [], [], [], []
         self.x_points = x_points
@@ -67,7 +73,8 @@ class CubicSpline:
         return ddy
 
     def _search_segment_index(self, x):
-        return bisect.bisect(self.x_points, x) - 1
+        # x equal to the last point has no segment that starts there: reuse the last segment
+        return min(bisect.bisect(self.x_points, x) - 1, self.size_x_points - 2)
     
     def _calculate_coefficient_a(self):
         self.a = [y_point for y_point in self.y_points]

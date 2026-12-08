@@ -115,7 +115,7 @@ def _category_dirs():
 
 def collect_gallery_entries():
     """
-    Returns: {category_title: [(title, [description, ...], [author, ...], [relative image path, ...]), ...]}
+    Returns: {category_title: [(title, [description, ...], [author, ...], code_path, [relative image path, ...]), ...]}
     in display order. Only directories that contain both a .py file and an image file (gif/png/jpg) are included,
     but every script's docstring is validated so a missing field is caught before a demo image is added
     """
@@ -136,7 +136,13 @@ def collect_gallery_entries():
             )
             if not images:
                 continue
-            entries.append((title, descriptions, authors, [_relative_to_output_dir(p) for p in images]))
+            entries.append((
+                title,
+                descriptions,
+                authors,
+                _relative_to_repo_root(sim_dir),
+                [_relative_to_output_dir(p) for p in images],
+            ))
 
         if entries:
             gallery[_default_title(category_dir.name)] = entries
@@ -161,13 +167,14 @@ def render_markdown(gallery):
     for category_title, entries in gallery.items():
         lines.append(f"## {category_title}")
         lines.append("")
-        for title, descriptions, authors, image_paths in entries:
+        for title, descriptions, authors, code_path, image_paths in entries:
             lines.append(f"### {title}")
             for description in descriptions:
                 lines.append(description + "  ")
             lines.append(f"Author: {', '.join(authors)}  ")
+            lines.append(f"Code: [{code_path}](/{code_path})  ")
             for image_path in image_paths:
-                lines.append(f"![]({image_path})  ")
+                lines.append(f"![{title}]({image_path})  ")
             lines.append("")
 
     return "\n".join(lines).rstrip() + "\n"

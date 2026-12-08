@@ -2,50 +2,267 @@ name: PR_Evidence
 
 # Checks that the PR description shows how the change was checked, has images when it
 # changes code under src/ (see HOWTOCONTRIBUTE.md, Step 4), and doesn't close an issue that
-# is done in several PRs (label "multiple PRs").
+# is done in several PRs (label "multiple PRs"). It also checks that the PR refers to an issue
+# assigned to its author (see "Claim an issue before you start" in HOWTOCONTRIBUTE.md), and that
+# no commit message closes an issue that the description doesn't close.
 # pull_request_target runs without the approval that first-time contributors' PRs need.
 # It is safe only because this job never checks out or runs the PR's code: keep it that way.
+# On failure it tells the author why in one PR comment, updated on each run, so it needs
+# pull-requests: write.
 on:
   pull_request_target:
     types: [opened, edited, synchronize, reopened, labeled, unlabeled]
 
 permissions:
   contents: read
-  pull-requests: read
+  pull-requests: write
+  issues: read
 
 jobs:
   check:
+    # After a merge the PR's issues are closed, so the assignment check would fail on later label changes
+    if: github.event.pull_request.state == 'open'
+    # Only the newest run for a PR counts: a new event cancels a run that is still queued or running.
+    # Runs queued at the same time could otherwise finish out of order, and an older run could report
+    # (and update the PR comment) last. "gh pr create --label" fires "opened" before the labels are
+    # added, and its "labeled" runs cancel that first run instead of letting it fail. At job level,
+    # events on a closed PR are skipped by "if:" and never join the group, so they can't cancel a run.
+    concurrency:
+      group: pr-evidence-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     name: PR description has evidence
     steps:
     - name: Check the description
       env:
-        # Passed through env, never expanded into the script, since the body is untrusted text
-        PR_BODY: ${{ github.event.pull_request.body }}
+        # The description and the labels are read through the API when the job runs, not from the
+        # event payload: a rerun reuses the payload of the original event, so it would judge the old
+        # description and labels, and the "opened" payload of a PR created with labels has none
         PR_NUMBER: ${{ github.event.pull_request.number }}
         PR_CREATED_AT: ${{ github.event.pull_request.created_at }}
-        NO_IMAGES_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'no images needed') }}
+        PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association }}
         GH_TOKEN: ${{ github.token }}
         GH_REPO: ${{ github.repository }}
       run: |
-        gh api "repos/$GH_REPO/pulls/$PR_NUMBER/files" --paginate --jq '.[].filename' > changed_files.txt
-        gh api graphql -F owner="${GH_REPO%/*}" -F name="${GH_REPO#*/}" -F number="$PR_NUMBER" -f query='
-          query($owner: String!, $name: String!, $number: Int!) {
-            repository(owner: $owner, name: $name) { pullRequest(number: $number) {
-              closingIssuesReferences(first: 20) { nodes { number labels(first: 20) { nodes { name } } } }
-            } }
-          }' --jq '.data.repository.pullRequest.closingIssuesReferences.nodes[]
-                  | select(any(.labels.nodes[]; .name == "multiple PRs")) | .number' > multi_pr_issues.txt
+        # The PR is read by Python through the API, never expanded into the script, since the body is untrusted text
         python3 - <<'EOF'
+        import ast
+        import json
         import os
         import re
+        import subprocess
         import sys
+        import time
+        import urllib.parse
 
-        body = re.sub(r"<!--.*?-->", "", os.environ.get("PR_BODY") or "", flags=re.S)
-        files = open("changed_files.txt").read().split()
+        repo, pr_number = os.environ["GH_REPO"], os.environ["PR_NUMBER"]
+        NOT_FOUND = "not found"
+
+        def gh_api(*args, paginate=False, raw=False):
+            # The parsed JSON (the bytes if raw), NOT_FOUND for HTTP 404, or None when it couldn't be read.
+            # GitHub sometimes answers with an empty body or an error that a second try doesn't get,
+            # so each call is tried three times. No --jq: its empty output can't tell "none" from "unreadable"
+            command = ["gh", "api", *args]
+            if paginate:
+                command += ["--paginate", "--slurp"]
+            if raw:
+                command += ["-H", "Accept: application/vnd.github.raw+json"]
+            for attempt in range(3):
+                if attempt:
+                    time.sleep(5 * attempt)
+                result = subprocess.run(command, capture_output=True)
+                if result.returncode != 0:
+                    stderr = result.stderr.decode(errors="replace")
+                    print(stderr, file=sys.stderr)
+                    if "HTTP 404" in stderr:
+                        return NOT_FOUND
+                    continue
+                if raw:
+                    return result.stdout
+                try:
+                    data = json.loads(result.stdout)
+                except ValueError:
+                    print(f"Empty or broken response from gh api {args[0]}", file=sys.stderr)
+                    continue
+                # --slurp gives a list with one entry per page
+                return [item for page in data for item in page] if paginate else data
+            return None
+
+        def run_gh(*args):
+            # Writes are not retried: a POST that failed after GitHub got it would add a second comment
+            result = subprocess.run(["gh", "api", *args], capture_output=True, text=True)
+            if result.returncode != 0:
+                # A failed comment must not change the result of the check
+                print("::warning::Couldn't update the PR comment: " + " ".join(result.stderr.split()))
+            return result
+
+        def report(errors):
+            # Only fixed text, issue numbers, short commit SHAs and the author's login go into the comment,
+            # never the PR body or a commit message
+            marker = "<!-- pr-evidence -->"
+            if errors:
+                howto = f"https://github.com/{repo}/blob/main/HOWTOCONTRIBUTE.md"
+                text = (f"{marker}\n**The PR_Evidence check found something to fix:**\n\n"
+                        + "".join(f"- {e}\n" for e in errors)
+                        + f"\nSee Step 4 of [HOWTOCONTRIBUTE.md]({howto}). Editing the description runs this check again.\n")
+            else:
+                text = f"{marker}\n✅ The PR_Evidence check passed.\n"
+            comments = gh_api(f"repos/{repo}/issues/{pr_number}/comments", paginate=True)
+            if comments in (None, NOT_FOUND):
+                print("::warning::Couldn't read the PR comments, so the PR comment wasn't updated.")
+            else:
+                existing = [c for c in comments
+                            if c["user"]["login"] == "github-actions[bot]" and marker in (c["body"] or "")]
+                # One comment is reused so that each push doesn't add another one
+                if existing and existing[0]["body"].strip() != text.strip():
+                    endpoint = ["-X", "PATCH", f"repos/{repo}/issues/comments/{existing[0]['id']}"]
+                elif not existing and errors:
+                    endpoint = ["-X", "POST", f"repos/{repo}/issues/{pr_number}/comments"]
+                else:
+                    endpoint = None
+                if endpoint:
+                    with open("pr_evidence_comment.md", "w") as f:
+                        f.write(text)
+                    run_gh(*endpoint, "-F", "body=@pr_evidence_comment.md")
+
+            for e in errors:
+                print(f"::error::{e}")
+            if errors:
+                print("See Step 4 of HOWTOCONTRIBUTE.md. Editing the description runs this check again.")
+                sys.exit(1)
+            print("The description has what the reviewer needs.")
+            sys.exit(0)
+
+        pull_request = gh_api(f"repos/{repo}/pulls/{pr_number}")
+        files = gh_api(f"repos/{repo}/pulls/{pr_number}/files", paginate=True)
+        closing_refs = gh_api(
+            "graphql", "-F", f"owner={repo.split('/')[0]}", "-F", f"name={repo.split('/')[1]}", "-F", f"number={pr_number}",
+            "-f", """query=query($owner: String!, $name: String!, $number: Int!) {
+              repository(owner: $owner, name: $name) { pullRequest(number: $number) {
+                closingIssuesReferences(first: 20) { nodes { number labels(first: 20) { nodes { name } } } }
+              } }
+            }""")
+        try:
+            closing_nodes = closing_refs["data"]["repository"]["pullRequest"]["closingIssuesReferences"]["nodes"]
+        except (TypeError, KeyError):
+            closing_nodes = None
+        if pull_request in (None, NOT_FOUND) or files in (None, NOT_FOUND) or closing_nodes is None:
+            report(["Couldn't read this PR from GitHub. Please edit the description in a while to run this check again."])
+        # The "if:" above reads the payload, which a rerun reuses: check the current state before any comment is written
+        if pull_request["state"] != "open":
+            print("The PR is no longer open, so there is nothing to check.")
+            sys.exit(0)
+        labels = {label["name"] for label in pull_request["labels"]}
+        body = re.sub(r"<!--.*?-->", "", pull_request["body"] or "", flags=re.S)
         errors = []
 
-        for issue in open("multi_pr_issues.txt").read().split():
+        def read_file(path, sha):
+            # Read as data through the API and only parsed below, never checked out, imported or run
+            content = gh_api(f"repos/{repo}/contents/{urllib.parse.quote(path)}?ref={sha}", raw=True)
+            return content if isinstance(content, bytes) else None
+
+        def code_without_docstrings(source):
+            tree = ast.parse(source)
+            for node in ast.walk(tree):
+                if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+                    first = node.body[0] if node.body else None
+                    if (isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant)
+                            and isinstance(first.value.value, str)):
+                        node.body = node.body[1:]
+            # Comments are not in the tree, and the dump has no line numbers
+            return ast.dump(tree)
+
+        def changes_code(files):
+            # False only when every changed src/ file differs in docstrings and comments alone.
+            # When in doubt the answer is True, so images are asked for as before
+            changed = [f for f in files if f["filename"].startswith("src/") and f["filename"].endswith(".py")]
+            # Each file costs two API calls
+            if len(changed) > 20:
+                return True
+            for f in changed:
+                if f["status"] != "modified":
+                    return True
+                before = read_file(f["filename"], pull_request["base"]["sha"])
+                after = read_file(f["filename"], pull_request["head"]["sha"])
+                if before is None or after is None:
+                    return True
+                try:
+                    if code_without_docstrings(before) != code_without_docstrings(after):
+                        return True
+                # The files are untrusted: one that can't be parsed counts as a code change
+                except (SyntaxError, ValueError, RecursionError, MemoryError):
+                    return True
+            return False
+
+        # What GitHub acts on when a PR is merged or a commit reaches main, also inside a quote:
+        # a closing keyword, an optional colon, then "#N", "owner/repo#N" or the URL of an issue
+        closing = re.compile(
+            r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+"
+            r"(?:(?P<repo>[\w.-]+/[\w.-]+)?#|https://github\.com/(?P<url_repo>[\w.-]+/[\w.-]+)/issues/)"
+            r"(?P<number>\d+)\b", flags=re.I)
+
+        def closed_issues(text):
+            # References to other repositories are left out
+            numbers = [m.group("number") for m in closing.finditer(text)
+                       if (m.group("repo") or m.group("url_repo") or os.environ["GH_REPO"]).lower()
+                       == os.environ["GH_REPO"].lower()]
+            return list(dict.fromkeys(numbers))
+
+        def read_commits():
+            # The API returns at most 250 commits of a PR. The messages are untrusted text, read as data
+            commits = gh_api(f"repos/{repo}/pulls/{pr_number}/commits", paginate=True)
+            if commits in (None, NOT_FOUND):
+                return None
+            return [{"sha": c["sha"], "message": c["commit"]["message"]} for c in commits]
+
+        issues_read = {}
+
+        def read_issue(number):
+            # None when there is no such issue, {} when it couldn't be read or after 20 API calls
+            if number not in issues_read:
+                if len(issues_read) >= 20:
+                    return {}
+                issue = gh_api(f"repos/{repo}/issues/{number}")
+                issues_read[number] = None if issue == NOT_FOUND else issue or {}
+            return issues_read[number]
+
+        multi_pr_issues = [str(node["number"]) for node in closing_nodes
+                           if any(label["name"] == "multiple PRs" for label in node["labels"]["nodes"])]
+        closed_by_description = closed_issues(body)
+        commits = read_commits()
+        if commits is None:
+            errors.append(
+                "Couldn't read the commits of this PR to check their messages. "
+                "Please edit the description in a while to run this check again."
+            )
+        closing_commits = []
+        for commit in commits or []:
+            closed = []
+            for number in closed_issues(commit["message"]):
+                if number in closed_by_description:
+                    continue
+                issue = read_issue(number)
+                # GitHub closes only issues: a PR number or a number that doesn't exist does nothing
+                if issue is None or "pull_request" in issue:
+                    continue
+                closed.append(number)
+                if (any(label["name"] == "multiple PRs" for label in issue.get("labels", []))
+                        and number not in multi_pr_issues):
+                    multi_pr_issues.append(number)
+            if closed:
+                closing_commits.append((commit["sha"][:7], closed))
+        # Only the first 10, to keep the PR comment short
+        for sha, closed in closing_commits[:10]:
+            errors.append(
+                f"Commit {sha} closes " + ", ".join(f"#{n}" for n in closed) + ", but the description doesn't. "
+                "Remove the keyword from the commit message (for example with `git commit --amend` "
+                "or an interactive rebase) and force-push, or rephrase it."
+            )
+        if len(closing_commits) > 10:
+            errors.append(f"{len(closing_commits) - 10} more commits close issues that the description doesn't.")
+
+        for issue in multi_pr_issues:
             errors.append(
                 f"#{issue} is done in several PRs, so merging this PR must not close it: "
                 f'write "Part of #{issue}" instead of "Closes", "Fixes" or "Resolves #{issue}". '
@@ -58,20 +275,54 @@ jobs:
             if not checked or not checked.group(1).strip():
                 errors.append('Fill in "How I checked it works": the tests you ran and what you looked at.')
 
-            changes_code = any(f.startswith("src/") and f.endswith(".py") for f in files)
             has_image = re.search(r"!\[[^\]]*\]\(|<img\s|https://github\.com/user-attachments/assets/", body)
-            if changes_code and not has_image and os.environ["NO_IMAGES_LABEL"] != "true":
+            if not has_image and "no images needed" not in labels and changes_code(files):
                 errors.append(
-                    "This PR changes code under src/, so add images or GIFs under \"Images\" "
+                    "This PR changes code under src/, not only docstrings or comments, "
+                    "so add images or GIFs under \"Images\" "
                     "(drag and drop them into the description): the demo GIF of a new simulation or algorithm, "
                     "or for a change to existing code, the last frame of one or two simulations that use it, "
-                    "before and after your change."
+                    "before and after your change. If your change doesn't change what the simulations do "
+                    "(for example, it only adds a return value), say so in the description and the maintainer "
+                    "will add the \"no images needed\" label."
                 )
 
-        for e in errors:
-            print(f"::error::{e}")
-        if errors:
-            print("See Step 4 of HOWTOCONTRIBUTE.md. Editing the description runs this check again.")
-            sys.exit(1)
-        print("The description has what the reviewer needs.")
+        # Assigning the author doesn't run this check again, so the message asks for an edit
+        if (os.environ["PR_CREATED_AT"] >= "2026-11-27"
+                and os.environ["AUTHOR_ASSOCIATION"] not in ("OWNER", "MEMBER", "COLLABORATOR")
+                and "no issue needed" not in labels):
+            # Only the first 10 references, since each one is an API call
+            refs = list(dict.fromkeys(re.findall(
+                r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|part\s+of):?\s+#(\d+)\b", body, flags=re.I)))[:10]
+            author = os.environ["PR_AUTHOR"]
+            unreadable = []
+
+            def assignees(number):
+                issue = gh_api(f"repos/{repo}/issues/{number}")
+                if issue in (None, NOT_FOUND):
+                    if issue is None:
+                        unreadable.append(number)
+                    return []
+                # The maintainer assigns PRs to their authors, so a PR number must not count as an issue
+                if "pull_request" in issue or issue["state"] != "open":
+                    return []
+                return [a["login"] for a in issue["assignees"]]
+
+            if not any(author in assignees(n) for n in refs):
+                if unreadable:
+                    errors.append(
+                        "Couldn't read " + ", ".join(f"#{n}" for n in unreadable) + " to check who is assigned. "
+                        "Please edit the description in a while to run this check again."
+                    )
+                else:
+                    errors.append(
+                        f"Refer to an issue assigned to you (@{author}) in the description, with \"Closes #123\", "
+                        "or \"Part of #123\" for an issue labeled \"multiple PRs\". "
+                        "For an issue labeled \"good first issue\" or \"help wanted\", comment \"/claim\" on it to be assigned. "
+                        "For other issues, ask the maintainer in the issue. "
+                        "After you are assigned, edit the description to run this check again. See "
+                        f"https://github.com/{os.environ['GH_REPO']}/blob/main/HOWTOCONTRIBUTE.md#claim-an-issue-before-you-start"
+                    )
+
+        report(errors)
         EOF
