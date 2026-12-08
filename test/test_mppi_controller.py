@@ -13,7 +13,7 @@ import numpy.typing as npt
 import pytest
 
 sys.path.append(str(Path(__file__).absolute().parent) + "/../src/components/control/mppi")
-from mppi_controller import MppiController
+from mppi_controller import MppiController, _StateView
 
 WHEEL_BASE_M = 2.5
 
@@ -26,7 +26,7 @@ class _FakeCourse:
     def __init__(self, x_m: float, y_m: float, yaw_rad: float, speed_mps: float) -> None:
         self.ref = (x_m, y_m, yaw_rad, speed_mps)
 
-    def search_nearest_point_index(self, state) -> int:
+    def search_nearest_point_index(self, state: _StateView) -> int:
         return 0
 
     def point_x_m(self, index: int) -> float:
@@ -42,7 +42,7 @@ class _FakeCourse:
         return self.ref[3]
 
 
-def _controller(course=None, **kwargs) -> MppiController:
+def _controller(course: _FakeCourse | None = None, **kwargs: float | list[float]) -> MppiController:
     """
     MppiController with the wheel base it needs
     """
@@ -109,7 +109,7 @@ def test_moving_average_with_window_below_2_returns_input_unchanged():
 
 
 @pytest.mark.parametrize("window_size", [2, 3, 4, 5, 6])
-def test_moving_average_keeps_a_constant_signal_constant_including_the_ends(window_size):
+def test_moving_average_keeps_a_constant_signal_constant_including_the_ends(window_size: int):
     xx = np.column_stack([np.full(8, 1.0), np.full(8, -3.0)])
     smoothed = _controller()._moving_average_filter(xx, window_size)
     assert smoothed == pytest.approx(xx)
@@ -144,28 +144,33 @@ def test_stage_cost_is_zero_on_the_reference():
     assert controller._phi(_state_column(1.0, 2.0, 0.3, 4.0)) == pytest.approx(0.0)
 
 
-def test_stage_cost_weights_each_error_by_its_own_weight():
+# each cost is checked with its own weights, and the other cost's weights set far apart,
+# so reading the wrong list of weights fails too
+COSTS = [
+    pytest.param("_c", "stage_cost_weight", "terminal_cost_weight", id="stage"),
+    pytest.param("_phi", "terminal_cost_weight", "stage_cost_weight", id="terminal"),
+]
+
+
+@pytest.mark.parametrize(("cost_name", "weight_name", "other_weight_name"), COSTS)
+def test_cost_weights_each_error_by_its_own_weight(cost_name: str, weight_name: str, other_weight_name: str):
     controller = _controller(course=_FakeCourse(0.0, 0.0, 0.0, 0.0),
-                             stage_cost_weight=[1.0, 2.0, 3.0, 4.0])
-    assert controller._c(_state_column(2.0, 0.0, 0.0, 0.0)) == pytest.approx(1.0 * 2.0 ** 2)
-    assert controller._c(_state_column(0.0, 2.0, 0.0, 0.0)) == pytest.approx(2.0 * 2.0 ** 2)
-    assert controller._c(_state_column(0.0, 0.0, 0.5, 0.0)) == pytest.approx(3.0 * 0.5 ** 2)
-    assert controller._c(_state_column(0.0, 0.0, 0.0, 2.0)) == pytest.approx(4.0 * 2.0 ** 2)
+                             **{weight_name: [1.0, 2.0, 3.0, 4.0], other_weight_name: [100.0] * 4})
+    cost = getattr(controller, cost_name)
+    assert cost(_state_column(2.0, 0.0, 0.0, 0.0)) == pytest.approx(1.0 * 2.0 ** 2)
+    assert cost(_state_column(0.0, 2.0, 0.0, 0.0)) == pytest.approx(2.0 * 2.0 ** 2)
+    assert cost(_state_column(0.0, 0.0, 0.5, 0.0)) == pytest.approx(3.0 * 0.5 ** 2)
+    assert cost(_state_column(0.0, 0.0, 0.0, 2.0)) == pytest.approx(4.0 * 2.0 ** 2)
 
 
-def test_terminal_cost_uses_the_terminal_weights():
-    controller = _controller(course=_FakeCourse(0.0, 0.0, 0.0, 0.0),
-                             stage_cost_weight=[1.0, 1.0, 1.0, 1.0],
-                             terminal_cost_weight=[10.0, 10.0, 10.0, 10.0])
-    state = _state_column(2.0, 0.0, 0.0, 0.0)
-    assert controller._phi(state) == pytest.approx(10.0 * controller._c(state))
-
-
-def test_cost_measures_the_yaw_error_across_the_pi_boundary():
+@pytest.mark.parametrize(("cost_name", "weight_name", "other_weight_name"), COSTS)
+def test_cost_measures_the_yaw_error_across_the_pi_boundary(cost_name: str, weight_name: str,
+                                                            other_weight_name: str):
     # yaw 3.0 and -3.0 differ by 2 * pi - 6, not by 6
     controller = _controller(course=_FakeCourse(0.0, 0.0, -3.0, 0.0),
-                             stage_cost_weight=[0.0, 0.0, 1.0, 0.0])
-    assert controller._c(_state_column(0.0, 0.0, 3.0, 0.0)) == pytest.approx((2.0 * np.pi - 6.0) ** 2)
+                             **{weight_name: [0.0, 0.0, 1.0, 0.0], other_weight_name: [100.0] * 4})
+    cost = getattr(controller, cost_name)
+    assert cost(_state_column(0.0, 0.0, 3.0, 0.0)) == pytest.approx((2.0 * np.pi - 6.0) ** 2)
 
 
 def test_state_transition_drives_straight_at_zero_steer():
