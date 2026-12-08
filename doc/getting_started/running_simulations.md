@@ -38,4 +38,4 @@ Each script keeps its animation behind a `show_plot` flag at the top of the file
 $ . run_test_suites.sh
 ```
 
-The script requires a bash shell. On Windows, use `run_test_suites.bat`; from any shell, `pytest -l --durations=0` at the repository root runs the same tests. The full suite takes several minutes. A final line like `110 passed` means every simulation ran through its computation without errors, and your setup is ready.
+The script requires a bash shell. On Windows, use `run_test_suites.bat`; from any shell, `pytest -l --durations=0` at the repository root runs the same tests. The full suite takes several minutes. The last line counts the tests. If it reports only `passed`, with no `failed` or `error`, every simulation ran through its computation without errors, and your setup is ready.

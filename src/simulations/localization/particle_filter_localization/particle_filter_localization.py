@@ -69,7 +69,7 @@ def main():
     vis.add_object(course)
 
     # create vehicle's spec instance
-    spec = VehicleSpecification(area_size=20.0)
+    spec = VehicleSpecification(area_size_m=20.0)
     
     # create vehicle's state instance
     state = State(color='b')
@@ -83,7 +83,7 @@ def main():
     
     # Create Particle Filter localizer
     # - num_particles: Number of particles (default 500)
-    # - resampling_method: 'systematic', 'multinomial', or 'low_variance'
+    # - resampling_method: 'systematic', 'stratified', 'multinomial', or 'low_variance' (alias for 'systematic')
     # - color: Color for drawing particles and uncertainty ellipse
     pf = ParticleFilterLocalizer(
         num_particles=500,
@@ -105,4 +105,3 @@ def main():
 # execute main process
 if __name__ == "__main__":
     main()
-

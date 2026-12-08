@@ -79,9 +79,7 @@ class LShapeFittingDetector:
         that share points are joined into one cluster per object by _merge_clusters
         """
 
-        # KdTree sorts the list it is given, so build it from a copy and keep
-        # the order of point_cloud for the loop below
-        tree = KdTree(list(point_cloud))
+        tree = KdTree(point_cloud)
 
         clusters_list = []
         for point in point_cloud:

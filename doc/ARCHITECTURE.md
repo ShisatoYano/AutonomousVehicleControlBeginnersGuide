@@ -8,7 +8,7 @@ This document describes the architecture this project is moving toward, and the 
 
 Learners should be able to study **the whole navigation of an autonomous vehicle** through simulation: sensing, localization, perception, mapping, planning and control working together. They should be able to **swap algorithms and change parameters** at any stage (for example EKF → particle filter, Pure Pursuit → MPC, kinematic → dynamic vehicle model) and **compare the results** on the same scenario.
 
-Today the project covers localization, sensing, global mapping, global path planning and a kinematic vehicle model, mostly as separate demos. Next, we want to add object tracking, local path planning, local mapping, obstacle avoidance, a dynamic vehicle model and lane changes.
+Today the project covers sensing, localization, global mapping, global and local path planning, path tracking, optimal control (LQR, MPC and MPPI), perception and a kinematic vehicle model, mostly as separate demos. Next, we want to add object tracking, local mapping, avoiding moving obstacles, a dynamic vehicle model and lane changes.
 
 ## Design principles
 
@@ -163,7 +163,7 @@ For this to work, a missing stage has a defined, visible default:
 
 ### Decision: package structure
 
-Scripts currently load modules with `sys.path.append(...)` (282 calls in 41 simulations). As modules start to depend on each other through shared interfaces, this gets harder to follow and risks silent name collisions. In Phase 1 we move to an installable package (`pip install -e .`, then `from <package>.control.pure_pursuit import PurePursuitController`). Until then, new code keeps following the current `sys.path.append(...)` convention.
+Scripts currently load modules with `sys.path.append(...)` (about 300 calls in over 40 scripts). As modules start to depend on each other through shared interfaces, this gets harder to follow and risks silent name collisions. In Phase 1 we move to an installable package (`pip install -e .`, then `from <package>.control.pure_pursuit import PurePursuitController`). Until then, new code keeps following the current `sys.path.append(...)` convention.
 
 The package is also meant to be imported by other projects, not only by the simulations in this repository. For this, each algorithm is split into three parts:
 

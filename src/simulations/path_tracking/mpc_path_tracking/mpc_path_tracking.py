@@ -54,7 +54,7 @@ def main():
     vis.add_object(course)
 
     # ── Vehicle spec & initial state  ─────────────────────────────────────
-    spec  = VehicleSpecification(area_size=20.0)
+    spec  = VehicleSpecification(area_size_m=20.0)
     state = State(color=spec.color)
 
     # ── MPC controller  ───────────────────────────────────────────────────
@@ -96,6 +96,8 @@ def main():
         vis.not_show_plot()
 
     vis.draw()
+
+    return vehicle, course
 
 
 if __name__ == "__main__":

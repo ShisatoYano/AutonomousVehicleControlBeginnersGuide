@@ -22,7 +22,7 @@ Because the plan is redone at every step from the measured state, errors of the 
 
 The symbols follow [Notation and Units](../NOTATION.md). Inside the horizon, the steps are counted with $k = 0, 1, \dots, N$ from the current state $\mathbf{x}_0$.
 
-**The prediction model.** MPC uses the kinematic bicycle model of [Chapter 3](../vehicle_model/index.md), with the **steering angle** as input, $\mathbf{u}_k = [\delta_k, a_k]^\top$, discretized with the Euler method:
+**The prediction model.** MPC uses the kinematic bicycle model of [3.1](../vehicle_model/kinematic_bicycle_model.md), with the **steering angle** as input, $\mathbf{u}_k = [\delta_k, a_k]^\top$, discretized with the Euler method:
 
 \begin{equation*}
 \begin{aligned}
@@ -33,7 +33,7 @@ v_{k+1} &= v_k + a_k\, \Delta t
 \end{aligned} \tag{1}
 \end{equation*}
 
-We write it as $\mathbf{x}_{k+1} = f(\mathbf{x}_k, \mathbf{u}_k)$. It is slightly simpler than the simulator's update, equation (4) of Chapter 3, which also adds $\frac{1}{2} a_k \Delta t^2$ to the distance; the difference is part of the model error that the receding horizon corrects.
+We write it as $\mathbf{x}_{k+1} = f(\mathbf{x}_k, \mathbf{u}_k)$. It is slightly simpler than the simulator's update, equation (4) of [3.1](../vehicle_model/kinematic_bicycle_model.md#algorithm), which also adds $\frac{1}{2} a_k \Delta t^2$ to the distance; the difference is part of the model error that the receding horizon corrects.
 
 **The reference.** For every step $k$, the reference $\mathbf{r}_k = [x_{r,k}, y_{r,k}, \theta_{r,k}, v_{r,k}]^\top$ is the course point at the distance $k\, v\, \Delta t$ ahead of the point nearest to the vehicle, where $v$ is the current speed (at least 1 m/s). So the reference moves along the course as fast as the vehicle does.
 
@@ -77,7 +77,7 @@ flowchart TD
     F --> A
 ```
 
-The vehicle in the simulator takes the yaw rate as input, so the steering angle is converted with equation (3) of [Chapter 3](../vehicle_model/index.md#32-steering-angle-or-yaw-rate).
+The vehicle in the simulator takes the yaw rate as input, so the steering angle is converted with equation (3) of [3.1](../vehicle_model/kinematic_bicycle_model.md#steering-angle-or-yaw-rate).
 
 The simulation [`mpc_path_tracking`](/src/simulations/path_tracking/mpc_path_tracking) uses $\Delta t = 0.1$ s and $N = 20$ (2 s ahead), the weights $W = W_N = \mathrm{diag}(50, 50, 1, 20)$, the limits $\delta_{\max} = 0.523$ rad (30°) and $a_{\max} = 2$ m/s², and the speeds $0 \le v \le 15$ m/s.
 

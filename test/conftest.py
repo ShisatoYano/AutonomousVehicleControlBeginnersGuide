@@ -18,6 +18,9 @@ matplotlib.use("Agg")
 import numpy as np
 import pytest
 
+# Rewrite the shared checks' asserts, so a failure shows the measured values
+pytest.register_assert_rewrite("path_tracking_checks")
+
 
 @pytest.fixture(autouse=True)
 def reseed_random_numbers_for_each_test():

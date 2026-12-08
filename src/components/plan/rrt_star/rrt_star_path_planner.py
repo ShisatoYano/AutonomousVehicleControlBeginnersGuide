@@ -119,7 +119,7 @@ class RrtStarPathPlanner:
     def is_valid(self, x, y):
         """
         Check if a grid cell is within bounds and not an obstacle.
-        Converts world coordinates to grid indices, accounting for negative min values.
+        x is the column index and y the row index of the grid, so the grid is read as self.grid[y, x].
         """
         return (0 <= x < self.grid.shape[1] and
                 0 <= y < self.grid.shape[0] and

@@ -4,6 +4,7 @@ binary_occupancy_grid.py
 Author: Shantanu Parab
 """
 
+import math
 import numpy as np
 import sys
 from pathlib import Path
@@ -137,9 +138,9 @@ class BinaryOccupancyGrid:
         """
         # Get the bounding box of the corners
         x_min = max(0, int((min(corners[:, 0]) - self.x_range[0]) / self.resolution))
-        x_max = min(self.map.shape[1], int((max(corners[:, 0]) - self.x_range[0]) / self.resolution))
+        x_max = min(self.map.shape[1], math.ceil((max(corners[:, 0]) - self.x_range[0]) / self.resolution))
         y_min = max(0, int((min(corners[:, 1]) - self.y_range[0]) / self.resolution))
-        y_max = min(self.map.shape[0], int((max(corners[:, 1]) - self.y_range[0]) / self.resolution))
+        y_max = min(self.map.shape[0], math.ceil((max(corners[:, 1]) - self.y_range[0]) / self.resolution))
 
         # Iterate through the map cells in the bounding box
         for x in range(x_min, x_max):

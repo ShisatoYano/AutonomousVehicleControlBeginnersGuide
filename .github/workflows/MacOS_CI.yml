@@ -1,19 +1,24 @@
 name: MacOS_CI
 
+# Not run on pull requests and pushes: macOS runners are short of capacity and their jobs often get cancelled.
+# For a pull request that depends on the OS, the maintainer starts this workflow by hand on its branch.
 on:
-  push:
-    branches:
-      - main
-  pull_request:
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: macos-latest
     strategy:
+      fail-fast: false
       matrix:
         # See "Supported Python versions" in HOWTOCONTRIBUTE.md.
-        python-version: [ '3.11', '3.12', '3.13', '3.14', '3.15' ]
+        python-version: ['3.11', '3.12', '3.13', '3.14', '3.15']
     name: Python ${{ matrix.python-version }} CI
     steps:
       - uses: actions/checkout@v7
