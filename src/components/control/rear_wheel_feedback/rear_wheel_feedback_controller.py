@@ -10,11 +10,36 @@ from math import sin, cos, atan2
 class RearWheelFeedbackController:
     """
     Controller class by Rear wheel feedback algorithm
+
+    The equation numbers below are those of section 4.4 of the book:
+    https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/path_tracking/rear_wheel_feedback.html
+
+    (1) theta_e = theta - theta_r, e = -sin(theta) (x - x_r) + cos(theta) (y - y_r),
+    where (x, y, theta) is the rear axle pose and (x_r, y_r, theta_r) is the
+    nearest course point. For a small theta_e, e > 0 means the rear axle is on
+    the left of the course.
+    (3) omega = v kappa cos(theta_e) / (1 - kappa e) - k_theta |v| theta_e - k_e v (sin(theta_e) / theta_e) e
+    (6) delta = atan(L omega / v), and delta = 0 when v = 0.
+    Here v is signed speed [m/s], kappa is course curvature [1/m], e is lateral
+    error [m], theta_e is heading error [rad], omega is yaw rate [rad/s], L is
+    wheelbase [m], and delta is steering angle [rad].
+    Signs: e > 0 and theta_e > 0 to the left of the course, kappa > 0 where the course turns left, v < 0 when driving backward.
+    (3) holds for 1 - kappa e > 0, that is for a vehicle near the course (Limits
+    of section 4.4); the code doesn't guard it.
+    The code uses sin(theta_e) / theta_e = 1 at theta_e = 0.
+    The gains are YAW_ERROR_GAIN = k_theta [1/m] and LAT_ERROR_GAIN = k_e [1/m^2].
+
+    Reference
+        B. Paden, M. Cap, S. Z. Yong, D. Yershov and E. Frazzoli, "A Survey
+        of Motion Planning and Control Techniques for Self-Driving Urban
+        Vehicles", IEEE Transactions on Intelligent Vehicles, vol. 1, no. 1,
+        pp. 33-55, 2016, Section V-A2.
     """
 
     def __init__(self, spec, course=None):
         """
         Constructor
+        spec: Vehicle specification object, for the wheelbase L [m]
         course: Course data and logic object
         """
 

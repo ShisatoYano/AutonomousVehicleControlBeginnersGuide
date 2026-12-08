@@ -32,6 +32,8 @@ class Node:
 class KdTree:
     """
     Searching by kd-tree algorithm class
+    This is described in section 9.1 of the book:
+    https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/perception/kd_tree.html
     """
 
     def __init__(self, scan_points_list):
@@ -40,7 +42,7 @@ class KdTree:
         scan_points_list: list of ScanPoint object from LiDAR/Radar
         """
 
-        self.root = self._build_tree(scan_points_list)
+        self.root = self._build_tree(list(scan_points_list))
         self.candidates_stack = []
         
     

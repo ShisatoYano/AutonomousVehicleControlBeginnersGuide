@@ -51,7 +51,8 @@ def main():
     
     # set simulation parameters
     x_lim, y_lim = MinMax(-5, 120), MinMax(-50, 50)
-    vis = GlobalXYVisualizer(x_lim, y_lim, TimeParameters(span_sec=55))
+    gif_path = str(Path(__file__).absolute().with_suffix(".gif"))
+    vis = GlobalXYVisualizer(x_lim, y_lim, TimeParameters(span_sec=55), gif_name=gif_path)
 
     # create course data instance
     course = CubicSplineCourse([0.0, 10.0, 25, 40, 50, 70, 90, 110],
@@ -60,7 +61,7 @@ def main():
     vis.add_object(course)
 
     # create vehicle's spec instance
-    spec = VehicleSpecification(area_size=10.0)
+    spec = VehicleSpecification(area_size_m=10.0)
     
     # create vehicle's state instance
     state = State(color='b')
