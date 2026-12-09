@@ -9,6 +9,7 @@ from pathlib import Path
 from math import exp, floor
 
 import matplotlib.patches as patches
+from matplotlib.axes import Axes
 
 sys.path.append(str(Path(__file__).absolute().parent) + "/../grid")
 from grid_map import GridMap
@@ -138,7 +139,7 @@ class LogOddsGridMap:
 
         return self.get_probability(self.map.calculate_vector_index_from_position(x_m, y_m))
 
-    def draw_map(self, axes, elems) -> None:
+    def draw_map(self, axes: Axes, elems: list) -> None:
         """
         Function to draw the cells that are more likely occupied than free (p > 0.5),
         darker when p is higher

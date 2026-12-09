@@ -9,10 +9,10 @@ Mapping from LiDAR point clouds in Python: occupancy grid maps, cost maps, poten
 ## Sections
 
 - 7.1 Binary Occupancy Grid Map: [`binary_grid_map_construction`](/src/simulations/mapping/binary_grid_map_construction)
-- Log-Odds Occupancy Grid Map, compared with the binary map: [`log_odds_grid_map_construction`](/src/simulations/mapping/log_odds_grid_map_construction)
-- 7.2 Cost Map: [`cost_grid_map_construction`](/src/simulations/mapping/cost_grid_map_construction)
-- 7.3 Potential Field Map: [`potential_field_map_construction`](/src/simulations/mapping/potential_field_map_construction)
-- 7.4 Normal Distributions Transform (NDT) Map: [`ndt_map_construction`](/src/simulations/mapping/ndt_map_construction)
+- 7.2 Log-Odds Occupancy Grid Map, compared with the binary map: [`log_odds_grid_map_construction`](/src/simulations/mapping/log_odds_grid_map_construction)
+- 7.3 Cost Map: [`cost_grid_map_construction`](/src/simulations/mapping/cost_grid_map_construction)
+- 7.4 Potential Field Map: [`potential_field_map_construction`](/src/simulations/mapping/potential_field_map_construction)
+- 7.5 Normal Distributions Transform (NDT) Map: [`ndt_map_construction`](/src/simulations/mapping/ndt_map_construction)
 
 ## The system so far
 

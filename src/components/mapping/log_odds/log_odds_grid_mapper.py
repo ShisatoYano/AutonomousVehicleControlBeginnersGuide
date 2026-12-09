@@ -5,6 +5,13 @@ Author: Akshaj V Nair
 """
 
 from math import cos, sin
+from typing import TYPE_CHECKING
+
+from matplotlib.axes import Axes
+
+if TYPE_CHECKING:
+    from sensor_parameters import SensorParameters
+    from state import State
 
 from log_odds_grid_map import LogOddsGridMap
 
@@ -15,9 +22,9 @@ class LogOddsGridMapper:
     It has the same update and draw functions as BinaryGridMapper, so a vehicle can use either.
     """
 
-    def __init__(self, width_m=60.0, height_m=60.0, resolution_m=1.0,
-                 center_x_m=0.0, center_y_m=0.0, sensor_params=None,
-                 l_occ=0.85, l_free=-0.4, l_min=-4.0, l_max=4.0):
+    def __init__(self, width_m: float = 60.0, height_m: float = 60.0, resolution_m: float = 1.0,
+                 center_x_m: float = 0.0, center_y_m: float = 0.0, sensor_params: "SensorParameters | None" = None,
+                 l_occ: float = 0.85, l_free: float = -0.4, l_min: float = -4.0, l_max: float = 4.0) -> None:
         """
         Constructor
         width_m: Width size of map[m]
@@ -36,7 +43,7 @@ class LogOddsGridMapper:
                                   l_occ, l_free, l_min, l_max)
         self.params = sensor_params
 
-    def update(self, point_cloud, state) -> None:
+    def update(self, point_cloud: list, state: "State") -> None:
         """
         Function to update the map with one LiDAR scan: one ray per returned point,
         from the sensor to the point
@@ -57,7 +64,7 @@ class LogOddsGridMapper:
                                                               vehicle_x_m, vehicle_y_m, vehicle_yaw_rad)
             self.map.update_ray(sensor_x_m, sensor_y_m, point_x_m, point_y_m)
 
-    def draw(self, axes, elems) -> None:
+    def draw(self, axes: Axes, elems: list) -> None:
         """
         Function to draw map data
         axes: Axes object of figure

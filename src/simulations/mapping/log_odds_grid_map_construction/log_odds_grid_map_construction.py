@@ -53,7 +53,7 @@ MOVING_OBSTACLE_START_XY_M = (30.0, -8.0)
 MOVING_OBSTACLE_SPEED_MPS = 0.8
 
 
-def run(mapper_name: str, gif_name: str):
+def run(mapper_name: str, gif_name: str) -> None:
     """
     Function to run the scene of binary_grid_map_construction plus one moving obstacle
     mapper_name: "binary" for BinaryGridMapper, "log_odds" for LogOddsGridMapper
@@ -110,7 +110,7 @@ def run(mapper_name: str, gif_name: str):
     return mapper
 
 
-def main():
+def main() -> None:
     """
     Main process function: the same scene with the binary map, then with the log-odds map.
     The moving obstacle leaves a trail of occupied cells in the binary map, which the
