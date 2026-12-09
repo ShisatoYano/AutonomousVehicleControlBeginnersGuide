@@ -20,12 +20,12 @@ MAX_ACCEL_MPS2 = 1.0
 POINT_INTERVAL_M = 0.1
 
 
-def profile(curvatures, **kwargs):
+def profile(curvatures: list[float], **kwargs: float | None) -> list[float]:
     return curvature_speed_profile(curvatures, POINT_INTERVAL_M, MAX_SPEED_MPS,
                                    MAX_LAT_ACCEL_MPS2, MAX_ACCEL_MPS2, **kwargs)
 
 
-def curve_course():
+def curve_course() -> list[float]:
     # straight, a curve of 20 m radius, straight again
     return [0.0] * 500 + [0.05] * 300 + [0.0] * 500
 

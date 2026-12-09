@@ -14,7 +14,7 @@ Path tracking algorithms in Python: generate a smooth course with cubic splines,
 - [4.4 Rear Wheel Feedback Control](/doc/path_tracking/rear_wheel_feedback.md): [`rear_wheel_feedback_tracking`](/src/simulations/path_tracking/rear_wheel_feedback_tracking)
 - 4.5 PID Steering Control: [`pid_path_tracking`](/src/simulations/path_tracking/pid_path_tracking)
 - 4.7 Speed Control with PID and Feedforward: [`speed_pid_control`](/src/simulations/path_tracking/speed_pid_control)
-- Speed profile from the course's curvature: [`curvature_speed_profile`](/src/simulations/path_tracking/curvature_speed_profile)
+- 4.6 Speed Profile from the Course's Curvature: [`curvature_speed_profile`](/src/simulations/path_tracking/curvature_speed_profile)
 
 ## The system so far
 

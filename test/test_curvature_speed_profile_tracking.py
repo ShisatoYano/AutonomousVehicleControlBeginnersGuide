@@ -16,7 +16,7 @@ def test_simulation():
 
     runs = curvature_speed_profile_tracking.main()
 
-    def max_abs(values):
+    def max_abs(values: list[float]) -> float:
         return max(abs(value) for value in values)
 
     constant, profile = runs["constant"], runs["profile"]
