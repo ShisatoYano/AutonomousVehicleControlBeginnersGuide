@@ -21,12 +21,45 @@ from state import State
 class StanleyController:
     """
     Controller class by Stanley steering control algorithm
+
+    Stanley measures two errors at the front axle, the heading error
+    theta_e and the lateral error e, and turns the front wheels to remove
+    both. The state (x, y, theta, v) is given at the rear axle, so the
+    front axle is first found the wheelbase L ahead along the heading.
+    The equation numbers below are those of section 4.3 of the book:
+    https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/path_tracking/stanley.html
+
+    x_f = x + L * cos(theta), y_f = y + L * sin(theta)    (1)
+    delta = -(theta_e + atan(k * e / v))    (3)
+    omega = v * tan(delta) / L    (4)
+
+    theta_e = theta - theta_r, wrapped into [-pi, pi), where theta_r is the
+    course's yaw at the course point nearest to the front axle. It is
+    positive when the vehicle points to the left of the course.
+    e is the front axle's offset from that course point, measured along the
+    vehicle's left direction. It is positive when the front axle is on the
+    left of the course. The course computes both errors with (2).
+    delta is the steering angle, positive to the left. Both errors are
+    positive to the left, so the minus sign in (3) turns the wheels right,
+    back toward the course.
+    k: CONTROL_GAIN[1/s], v: speed[m/s], L: WHEEL_BASE_M,
+    omega: yaw rate input[rad/s]
+
+    Reference
+        G. M. Hoffmann, C. J. Tomlin, M. Montemerlo and S. Thrun,
+        "Autonomous Automobile Trajectory Tracking for Off-Road Driving:
+        Controller Design, Experimental Validation and Racing", American
+        Control Conference, 2007.
     """
 
     def __init__(self, spec, course=None):
         """
         Constructor
+        spec: Vehicle specification object, gives the wheelbase L[m] (wheel_base_m)
         course: Course data and logic object
+        CONTROL_GAIN is k in (3)[1/s], the gain of the lateral error term.
+        A larger k steers back to the course faster, but the vehicle can
+        start to weave around it (Limits in 4.3).
         """
 
         self.SPEED_PROPORTIONAL_GAIN = 1.0
@@ -43,6 +76,8 @@ class StanleyController:
     def _calculate_front_axle_state(self, state):
         """
         Private function to calculate state of front axle
+        x_f = x + L * cos(theta), y_f = y + L * sin(theta)    (1)
+        The yaw and the speed are copied from the rear axle.
         state: State object of vehicle's rear axle
         Return state object of vehicle's front axle
         """
@@ -96,7 +131,11 @@ class StanleyController:
 
     def _calculate_control_input(self, state, error_lat_m, error_yaw_rad):
         """
-        Private function to calculate yaw rate input
+        Private function to calculate steering angle and yaw rate input
+        delta = -(theta_e + atan(k * e / v))    (3)
+        omega = v * tan(delta) / L    (4)
+        The code writes atan(k * e / v) as atan2(k * e, v), which is the same
+        for v > 0, and uses 0 for this term when v = 0.
         state: State object of vehicle's front axle
         error_lat_m: Lateral error against reference course[m]
         error_yaw_rad: Yaw angle error against reference course[rad]
