@@ -1,6 +1,6 @@
 # 6.2 Extended Kalman Filter (EKF)
 
-The extended Kalman filter (EKF) for vehicle localization explained, with its equations and a Python simulation. The EKF estimates the vehicle's pose by combining two imperfect sources: the inputs integrated with the motion model, which drift, and GNSS positions, which are noisy and have no heading. After this section, you can derive the prediction and the update of the EKF from the motion model of [Chapter 3](../vehicle_model/index.md), and explain how a sensor that only measures the position also corrects the heading.
+The extended Kalman filter (EKF) for vehicle localization explained, with its equations and a Python simulation. The EKF estimates the vehicle's pose by combining two imperfect sources: the inputs integrated with the motion model, which drift, and GNSS positions, which are noisy and have no heading. After this section, you can derive the prediction and the update of the EKF from the motion model of [3.1](../vehicle_model/kinematic_bicycle_model.md), and explain how a sensor that only measures the position also corrects the heading.
 
 ## Problem and intuition
 

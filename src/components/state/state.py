@@ -66,15 +66,17 @@ class State:
 
         This model takes the yaw rate omega as input instead of the steering
         angle delta. The two are related by omega = v * tan(delta) / L, where
-        L is the wheelbase (Section 3.2 of the book).
+        L is the wheelbase (equation (3) in "Steering angle or yaw rate" of
+        Section 3.1 of the book).
 
         In matrix form, x_{t+1} = A x_t + B u_t with
             state x = [x, y, yaw, v]^T,  input u = [a, omega]^T,  dt = time_s.
         The A matrix holds the state-to-state terms (the v_t * cos/sin * dt
         terms are the 4th column) and B holds the input terms.
 
-        Section 3.3 of the book describes this discretization:
-        https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/vehicle_model/index.html
+        Section 3.1 of the book describes this discretization as equation (4)
+        in "Algorithm":
+        https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/vehicle_model/kinematic_bicycle_model.html#algorithm
 
         Reference: R. Rajamani, "Vehicle Dynamics and Control", 2nd ed.,
         Springer, 2012, Ch. 2 (kinematic bicycle model).
