@@ -58,6 +58,9 @@ SECTION_HEADINGS = [
 ]
 CODE_LAYER_HEADING = "Where the equations live in the code"
 CODE_LAYER_NOTE = "The code walkthrough, experiments and exercises are added after the code roadmap's Phase 1"
+# A planned section's page has only the GIF, a short summary, the command to run it and this note (#270).
+# The written section replaces it at the same URL and then has to have the headings
+PLANNED_NOTE = "This section is planned"
 
 
 def section_pages() -> list[Path]:
@@ -65,6 +68,7 @@ def section_pages() -> list[Path]:
     return sorted(
         page for page in DOC_DIR.glob("*/*.md")
         if page.name != "index.md" and page.parent.name != "getting_started"
+        and PLANNED_NOTE not in page.read_text(encoding="utf-8")
     )
 
 
@@ -81,3 +85,15 @@ def test_every_section_has_the_headings_of_the_writing_guide():
             assert CODE_LAYER_NOTE in text, (
                 f"{name} has no code layer yet, so it needs the note of the writing guide about it"
             )
+
+
+def test_every_planned_section_has_its_gif_and_run_command():
+    planned = sorted(
+        page for page in DOC_DIR.glob("*/*.md")
+        if page.name != "index.md" and PLANNED_NOTE in page.read_text(encoding="utf-8")
+    )
+    for page in planned:
+        text = page.read_text(encoding="utf-8")
+        name = page.relative_to(ROOT_DIR)
+        assert ".gif)" in text, f"{name} is a planned section, so it needs the GIF of its simulation"
+        assert "**Run it**" in text, f"{name} is a planned section, so it needs the command to run it"

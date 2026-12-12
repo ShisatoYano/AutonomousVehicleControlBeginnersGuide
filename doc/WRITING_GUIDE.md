@@ -32,7 +32,7 @@ This section has its theory. The code walkthrough, experiments and exercises are
 ```
 ````
 
-`test/test_book_chapters.py` checks the headings and the note on every section page (Chapter 1, a practical guide, is not checked).
+`test/test_book_chapters.py` checks the headings and the note on every section page (Chapter 1, a practical guide, is not checked). A section that isn't written yet can have a short page with the GIF of its simulation, what the algorithm does in a few lines, the command to run it and the note "This section is planned" ([#270](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/issues/270)); the test skips the headings on that page, and the written section replaces it at the same URL.
 
 **Pages.** A chapter is a folder (`doc/<topic>/`) with the chapter page `index.md`. Put each section on its own page in the folder and link the pages from the chapter page; the linked pages are nested under the chapter in the sidebar. A short chapter can be written on the chapter page alone, with its sections as `##` headings, like [Chapter 2](simulator/index.md).
 
