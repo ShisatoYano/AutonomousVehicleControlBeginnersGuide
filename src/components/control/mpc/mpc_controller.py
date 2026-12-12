@@ -68,6 +68,10 @@ class MPCController:
     """
     do-mpc based MPC path-tracking controller.
     Public interface is identical to MppiController.
+
+    The prediction model, the cost and the constraints are those of section
+    10.3 of the book:
+    https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/optimal_control/mpc.html
     """
 
     def __init__(
@@ -89,6 +93,39 @@ class MPCController:
         ipopt_print_level: int = 0,
         visualize_optimal_traj: bool = True,
     ):
+        """
+        Constructor
+
+        spec: VehicleSpecification object, for the wheel base [m]
+        course: Course data and logic object
+        color: color of the predicted trajectory drawn on the figure
+        delta_t: time step of the prediction model [s]
+        horizon_step_T: number of steps N in the horizon (the plan looks
+            T * delta_t ahead [s])
+        stage_cost_weight: weights of the errors [x [m], y [m], yaw [rad],
+            speed [m/s]] at each step of the horizon. Default [50, 50, 1, 20]
+        terminal_cost_weight: weights of the same errors at the end of the
+            horizon. Default stage_cost_weight * [2, 2, 2, 4], which weights
+            the speed error twice as much as at each step
+        control_cost_weight: weight of the change of the input between steps,
+            Delta u = [Delta steer [rad], Delta accel [m/s2]], added to
+            smoothness_cost_weight below. Default [1.0, 0.5]
+        smoothness_cost_weight: the other weight of Delta u, added to
+            control_cost_weight. Default [5.0, 2.0]. Both weights are passed
+            to set_rterm() added together, so neither one alone penalises the
+            size of the raw input
+        max_steer_abs: absolute limit of the steering angle [rad]
+        max_accel_abs: absolute limit of the acceleration [m/s2]
+        v_min: lower limit of the speed [m/s]. 0.0 means no reverse
+        v_max: upper limit of the speed [m/s]
+        ipopt_max_iter: iteration budget of the IPOPT solver
+        ipopt_print_level: print level of the IPOPT solver
+        visualize_optimal_traj: True to draw the predicted trajectory
+
+        The equation numbers are those of section 10.3 of the book:
+        https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/optimal_control/mpc.html
+        """
+
         self.WHEEL_BASE_M = spec.wheel_base_m
         self.course       = course
         self._ext_x       = None
@@ -101,11 +138,18 @@ class MPCController:
         self.delta_t      = delta_t
         self.T            = horizon_step_T
 
-        self._sw  = np.asarray(stage_cost_weight    or [50., 50., 1., 20.])
+        # Compare with None rather than using `x or default`, so that a NumPy
+        # array as an argument does not raise "The truth value of an array is
+        # ambiguous".
+        self._sw  = np.asarray([50., 50., 1., 20.] if stage_cost_weight is None
+                               else stage_cost_weight)
         tw_default        = self._sw * np.array([2., 2., 2., 4.]) # speed weight on terminal cost
-        self._tw  = np.asarray(terminal_cost_weight or tw_default)
-        self._cw  = np.asarray(control_cost_weight  or [1.0, 0.5])
-        self._smw = np.asarray(smoothness_cost_weight or [5.0, 2.0])
+        self._tw  = np.asarray(tw_default if terminal_cost_weight is None
+                               else terminal_cost_weight)
+        self._cw  = np.asarray([1.0, 0.5] if control_cost_weight is None
+                               else control_cost_weight)
+        self._smw = np.asarray([5.0, 2.0] if smoothness_cost_weight is None
+                               else smoothness_cost_weight)
 
         self.max_steer = max_steer_abs
         self.max_accel = max_accel_abs

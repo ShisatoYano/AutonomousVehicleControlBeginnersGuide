@@ -64,8 +64,9 @@ def main():
     #   both controllers optimise the same objective shape.
     #
     # MPC-specific knobs not present in MPPI:
-    #   control_cost_weight    – penalises large raw inputs (do-mpc mterm)
-    #   smoothness_cost_weight – penalises delta_u changes (do-mpc rterm)
+    #   control_cost_weight    – part of the Delta u penalty (added to
+    #                            smoothness_cost_weight, do-mpc rterm)
+    #   smoothness_cost_weight – the other part of the Delta u penalty
     #   v_min / v_max          – hard speed bounds enforced by IPOPT
     #   ipopt_max_iter         – solver iteration budget
     mpc = MPCController(
