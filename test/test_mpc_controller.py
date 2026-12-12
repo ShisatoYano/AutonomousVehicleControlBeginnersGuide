@@ -126,7 +126,12 @@ def test_near_the_goal_it_brakes_in_proportion_to_speed(
 
 def test_the_brake_latch_does_not_release_away_from_the_goal(straight_course: CubicSplineCourse) -> None:
     controller = make_controller(straight_course)
+    # Off the course, the controller steers, so the latch has a steering to reset.
+    update_at(controller, START_X_M, 1.0, 3.0)
+    assert controller.get_target_steer_rad() != 0.0
+
     update_at(controller, NEAR_GOAL_X_M, 0.0, 3.0)
+    assert controller.get_target_steer_rad() == 0.0
 
     # Far from the goal and off the course, a controller that resumed tracking would steer.
     update_at(controller, 30.0, 1.0, 3.0)
