@@ -10,6 +10,12 @@ class TimeParameters:
     """
 
     def __init__(self, span_sec=10, interval_sec=0.1):
+        """
+        Constructor
+        span_sec: Simulated time T[s]
+        interval_sec: Time step Δt[s]
+        """
+
         self.span_sec = span_sec
         self.interval_sec = interval_sec
         self.interval_msec = interval_sec * 1000
