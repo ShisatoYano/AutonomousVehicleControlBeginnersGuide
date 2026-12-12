@@ -69,6 +69,7 @@ class MppiController:
     If moving_average_window >= 2, sum_i w_i eps_ik is moving-average smoothed before clip.
 
     Code: samples use k (self.K), time steps use t (self.T); book i -> k and book k -> t.
+    Book M -> self.K (number of sample sequences), and book N -> self.T (horizon steps).
 
     lambda and gamma are param_lambda and param_gamma. A param_exploration
     fraction uses clip(eps_ik) instead.
