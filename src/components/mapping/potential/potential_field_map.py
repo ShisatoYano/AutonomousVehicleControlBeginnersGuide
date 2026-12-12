@@ -33,9 +33,19 @@ class PotentialFieldMap:
                  goal_x_m=0.0, goal_y_m=0.0):
         """
         Constructor
-        zeta: Attractive scaling gain
-        eta: Repulsive scaling gain
-        rho: Obstacle Influence distance
+        width_m: Width size of map[m]
+        height_m: Height size of map[m]
+        resolution_m: Size of each grid[m]
+        center_x_m: Center x position of map[m]
+        center_y_m: Center y position of map[m]
+        zeta: Gain of the attractive potential. At a distance d[m] from
+              the goal, the attractive potential is 0.5 * zeta * d**2
+        eta: Gain of the repulsive potential. At a distance d[m] from an
+             obstacle, the repulsive potential is
+             0.5 * eta * (1/d - 1/rho)**2 when d <= rho, and 0 otherwise.
+             The repulsive potentials of all obstacles are added
+        rho: Influence distance of an obstacle[m]. An obstacle farther
+             than rho adds no repulsive potential
         goal_x_m: Goal x position of map[m]
         goal_y_m: Goal y position of map[m]
         """
