@@ -204,6 +204,12 @@ Author: Lenin Mookiah
 Code: [src/simulations/path_tracking/aeb_emergency_braking](/src/simulations/path_tracking/aeb_emergency_braking)  
 ![Automatic Emergency Braking](../src/simulations/path_tracking/aeb_emergency_braking/aeb_emergency_braking.gif)  
 
+### Speed Profile from Course Curvature
+Slows down in curves to limit lateral acceleration, compared with a constant target speed under Pure Pursuit  
+Author: Akshaj V Nair  
+Code: [src/simulations/path_tracking/curvature_speed_profile](/src/simulations/path_tracking/curvature_speed_profile)  
+![Speed Profile from Course Curvature](../src/simulations/path_tracking/curvature_speed_profile/curvature_speed_profile_tracking.png)  
+
 ### LQR (Linear Quadratic Regulator) Path Tracking
 Steering control that minimizes a quadratic cost of tracking error and control input  
 Author: Shisato Yano  
