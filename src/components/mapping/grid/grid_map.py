@@ -20,7 +20,7 @@ class GridMap:
         Constructor
         width_m: Width size of map[m]
         height_m: Height size of map[m]
-        resolution: Size of each grids[m]
+        resolution_m: Size of each grid cell[m]
         center_x_m: Center x position of map[m]
         center_y_m: Center y position of map[m]
         init_grid: Initial grid object
