@@ -116,7 +116,9 @@ class PsoPathPlanner:
             x_i = x_i + v_i
 
         where r1 and r2 are random vectors with each component drawn uniformly
-        from [0, 1), and |v_i| is clipped to max_vel before the move.
+        from [0, 1), and |v_i| is clipped to max_vel before the move. The new
+        position is clipped to the map, and a step into an obstacle reverses
+        the velocity and scales it by 0.3.
 
         Args:
             start: (x, y) tuple for the start position in world coordinates [m].
@@ -136,16 +138,18 @@ class PsoPathPlanner:
                 to, or None to write nothing.
             gif_name: Path of the gif file the search animation is saved to.
                 When it is None there is no visualization at all. With a path
-                the animation is shown, and written to that path only when
+                the animation is shown, or saved to that path instead when
                 --save-gif is on the command line (common/save_gif.py).
             n_particles: Number of particles in the swarm [-]. They start
                 spread around the start position.
             max_iter: Maximum number of iterations of the update above [-].
             w_start: Inertia weight w at the first iteration [-]. A large w
                 keeps a particle moving the way it was going (exploration).
-            w_end: Inertia weight w reached at the last iteration [-]. w
-                decreases linearly, w = w_start - (w_start - w_end) * k / max_iter
-                at iteration k, so the swarm explores first and then settles.
+            w_end: Inertia weight that w decreases toward [-]. w goes linearly
+                from w_start at k = 0 toward w_end, with
+                w = w_start - (w_start - w_end) * k / max_iter and
+                k = 0, ..., max_iter - 1, so the swarm explores first and then
+                settles.
             c1: Cognitive coefficient [-]: how strongly a particle is pulled
                 back toward its own best position p_best_i.
             c2: Social coefficient [-]: how strongly a particle is pulled toward
