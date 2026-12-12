@@ -8,7 +8,6 @@ Author: Erwin Lejeune
 
 import numpy as np
 import sys
-import json
 import matplotlib.pyplot as plt
 import matplotlib.animation as anm
 from pathlib import Path
