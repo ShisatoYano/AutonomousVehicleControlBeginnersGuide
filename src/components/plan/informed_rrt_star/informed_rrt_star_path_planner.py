@@ -21,6 +21,7 @@ sys.path.append(abs_dir_path + relative_path + "mapping/grid")
 sys.path.append(abs_dir_path + relative_path + "common")
 
 from save_gif import is_save_gif_enabled
+from grid_line_cells import cells_on_segment
 from matrix_lib import rot_mat_22
 class InformedRrtStarPathPlanner:
     """
@@ -138,11 +139,6 @@ class InformedRrtStarPathPlanner:
         with open(file_path, "r") as f:
             return np.array(json.load(f))
 
-    def _world_to_grid(self, p):
-        gx = int((p[0] - self.x_range[0]) / self.resolution)
-        gy = int((p[1] - self.y_range[0]) / self.resolution)
-        return gx, gy
-
     def is_valid(self, x, y):
         return (
             0 <= x < self.grid.shape[1]
@@ -150,15 +146,25 @@ class InformedRrtStarPathPlanner:
             and self.grid[y, x] == 0
         )
 
-    def line_collision_check(self, p1, p2, samples=20):
-        for i in range(samples + 1):
-            t = i / samples
-            x = p1[0] + t * (p2[0] - p1[0])
-            y = p1[1] + t * (p2[1] - p1[1])
-            gx, gy = self._world_to_grid((x, y))
-            if not self.is_valid(gx, gy):
-                return False
-        return True
+    def line_collision_check(self, point1: tuple[float, float],
+                             point2: tuple[float, float]) -> bool:
+        """
+        Check if the line segment between two points collides with obstacles.
+
+        It checks every grid cell the segment passes through, so a segment
+        cutting only a corner of an occupied cell is rejected.
+
+        Args:
+            point1: Segment start as an (x, y) tuple in world coordinates, in meters.
+            point2: Segment end as an (x, y) tuple in world coordinates, in meters.
+
+        Returns:
+            True if the segment is collision-free, False otherwise.
+        """
+        cells = cells_on_segment(
+            point1, point2, self.x_range[0], self.y_range[0], self.resolution
+        )
+        return all(self.is_valid(x, y) for x, y in cells)
 
     def get_nearest_node(self, nodes, p):
         return nodes[int(np.argmin([np.linalg.norm(np.array(n) - p) for n in nodes]))]
