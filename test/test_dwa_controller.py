@@ -70,3 +70,12 @@ def test_heading_score_is_one_toward_goal_and_zero_away():
 
     assert dwa._heading_score(toward) == pytest.approx(1.0)
     assert dwa._heading_score(away) == pytest.approx(0.0)
+
+
+def test_heading_score_uses_the_end_of_the_trajectory():
+    dwa = _controller()
+    turning = dwa._predict_trajectory(0.0, 0.0, 0.0, 2.0, np.deg2rad(30.0))  # ends 90 deg left of its start
+    end_x, end_y, end_yaw = turning[-1]
+    dwa.goal_xy = np.array([end_x + 10.0 * np.cos(end_yaw), end_y + 10.0 * np.sin(end_yaw)])
+
+    assert dwa._heading_score(turning) == pytest.approx(1.0)
