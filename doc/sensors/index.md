@@ -4,7 +4,7 @@ LiDAR and GNSS sensor models for autonomous driving in Python: point clouds with
 
 ## 5.1 Obstacles
 
-An obstacle is a rectangle with a pose $(x, y, \theta)$ in the global frame. It moves with the same motion model as the vehicle ([Chapter 3](../vehicle_model/index.md)), with a constant acceleration and yaw rate: when both are zero, it stands still.
+An obstacle is a rectangle with a pose $(x, y, \theta)$ in the global frame. It moves with the same motion model as the vehicle ([3.1](../vehicle_model/kinematic_bicycle_model.md)), with a constant acceleration and yaw rate: when both are zero, it stands still.
 
 Its four corners are fixed in its own frame, at $(\pm l, \pm w)$, where $l$ and $w$ are half of its length and half of its width (`length_m` and `width_m` in the code). At every step, the corners are moved into the global frame with the obstacle's pose, as in [Notation and Units](../NOTATION.md#frames):
 

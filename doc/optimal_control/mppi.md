@@ -39,7 +39,7 @@ The symbols follow [Notation and Units](../NOTATION.md) and [10.3](mpc.md): $k =
 
 A small share of the samples (`param_exploration`) uses the noise alone, $\mathbf{v}_{i,k} = \operatorname{clip}(\boldsymbol{\varepsilon}_{i,k})$, so the controller can find a plan far from the current one.
 
-**Cost of a sample.** Each $\mathbf{v}_{i,0}, \dots, \mathbf{v}_{i,N-1}$ is rolled out from the current state with the model of [Chapter 3](../vehicle_model/index.md), giving the states $\mathbf{x}_{i,1}, \dots, \mathbf{x}_{i,N}$. The cost of the sample is
+**Cost of a sample.** Each $\mathbf{v}_{i,0}, \dots, \mathbf{v}_{i,N-1}$ is rolled out from the current state with the model of [3.1](../vehicle_model/kinematic_bicycle_model.md), giving the states $\mathbf{x}_{i,1}, \dots, \mathbf{x}_{i,N}$. The cost of the sample is
 
 $$
 J_i = \sum_{k=0}^{N-1} \left( \mathbf{e}_{i,k}^\top W \mathbf{e}_{i,k} + \gamma\, \mathbf{u}_k^\top \Sigma^{-1} \mathbf{v}_{i,k} \right) + \mathbf{e}_{i,N}^\top W_N\, \mathbf{e}_{i,N} \tag{2}
