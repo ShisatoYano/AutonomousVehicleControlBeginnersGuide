@@ -69,8 +69,8 @@ class MPCController:
     do-mpc based MPC path-tracking controller.
     Public interface is identical to MppiController.
 
-    The prediction model, the cost and the constraints are those of section
-    10.3 of the book:
+    The prediction model (1), the cost (2) and the constraints (3) are those
+    of section 10.3 of the book:
     https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/optimal_control/mpc.html
     """
 
@@ -96,28 +96,28 @@ class MPCController:
         """
         Constructor
 
-        spec: VehicleSpecification object, for the wheel base [m]
+        spec: VehicleSpecification object, for the wheel base [m] in (1)
         course: Course data and logic object
         color: color of the predicted trajectory drawn on the figure
-        delta_t: time step of the prediction model [s]
+        delta_t: time step of the prediction model (1) [s]
         horizon_step_T: number of steps N in the horizon (the plan looks
             T * delta_t ahead [s])
         stage_cost_weight: weights of the errors [x [m], y [m], yaw [rad],
-            speed [m/s]] at each step of the horizon. Default [50, 50, 1, 20]
+            speed [m/s]] at each step in the cost (2). Default [50, 50, 1, 20]
         terminal_cost_weight: weights of the same errors at the end of the
-            horizon. Default stage_cost_weight * [2, 2, 2, 4], which weights
-            the speed error twice as much as at each step
+            horizon in the cost (2). Default stage_cost_weight * [2, 2, 2, 4]:
+            x, y and yaw are weighted 2x their stage weights, and the speed 4x
         control_cost_weight: weight of the change of the input between steps,
-            Delta u = [Delta steer [rad], Delta accel [m/s2]], added to
-            smoothness_cost_weight below. Default [1.0, 0.5]
-        smoothness_cost_weight: the other weight of Delta u, added to
-            control_cost_weight. Default [5.0, 2.0]. Both weights are passed
-            to set_rterm() added together, so neither one alone penalises the
-            size of the raw input
-        max_steer_abs: absolute limit of the steering angle [rad]
-        max_accel_abs: absolute limit of the acceleration [m/s2]
-        v_min: lower limit of the speed [m/s]. 0.0 means no reverse
-        v_max: upper limit of the speed [m/s]
+            Delta u = [Delta steer [rad], Delta accel [m/s2]], in the cost (2),
+            added to smoothness_cost_weight below. Default [1.0, 0.5]
+        smoothness_cost_weight: the other weight of Delta u in the cost (2),
+            added to control_cost_weight. Default [5.0, 2.0]. Both weights are
+            passed to set_rterm() added together, so neither one alone penalises
+            the size of the raw input
+        max_steer_abs: absolute limit of the steering angle [rad] in (3)
+        max_accel_abs: absolute limit of the acceleration [m/s2] in (3)
+        v_min: lower limit of the speed [m/s] in (3). 0.0 means no reverse
+        v_max: upper limit of the speed [m/s] in (3)
         ipopt_max_iter: iteration budget of the IPOPT solver
         ipopt_print_level: print level of the IPOPT solver
         visualize_optimal_traj: True to draw the predicted trajectory
