@@ -56,6 +56,13 @@ Author: Bhavesh Lokesh Agarwal
 Code: [src/simulations/mapping/cost_grid_map_construction](/src/simulations/mapping/cost_grid_map_construction)  
 ![Cost Map](../src/simulations/mapping/cost_grid_map_construction/cost_grid_map_construction.gif)  
 
+### Log-odds Occupancy Grid Map
+Updates each cell's occupancy with log-odds along LiDAR rays, which clears the trail a moving obstacle leaves in a binary map  
+Author: Akshaj V Nair  
+Code: [src/simulations/mapping/log_odds_grid_map_construction](/src/simulations/mapping/log_odds_grid_map_construction)  
+![Log-odds Occupancy Grid Map](../src/simulations/mapping/log_odds_grid_map_construction/binary_grid_map_with_moving_obstacle.gif)  
+![Log-odds Occupancy Grid Map](../src/simulations/mapping/log_odds_grid_map_construction/log_odds_grid_map_construction.gif)  
+
 ### NDT Map
 Builds a map of normal distributions (mean and covariance) per grid cell from LiDAR point clouds  
 Author: Shisato Yano  
