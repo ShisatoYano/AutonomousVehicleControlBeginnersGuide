@@ -4,7 +4,7 @@ The Stanley controller for path tracking explained, with its equations and a Pyt
 
 ## Problem and intuition
 
-A path tracking controller has to decide the steering angle at every time step so that the vehicle follows a given course, such as the one of [4.1](cubic_spline.md).The Stanley controller was used by Stanford's car "Stanley", which won the DARPA Grand Challenge in 2005 [1].
+A path tracking controller has to decide the steering angle at every time step so that the vehicle follows a given course, such as the one of [4.1](cubic_spline.md). The Stanley controller was used by Stanford's car "Stanley", which won the DARPA Grand Challenge in 2005 [1].
 
 It combines two simple ideas:
 
