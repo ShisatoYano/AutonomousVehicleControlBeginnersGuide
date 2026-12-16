@@ -1,10 +1,10 @@
 # Chapter 9: Perception: Finding Objects
 
 ```{note}
-This chapter is being written. Section 9.1 has its theory; its code walkthrough, experiments and exercises are planned. Section 9.2 is planned.
+This chapter is being written. Section 9.1 has its theory. Its code walkthrough, experiments and exercises are planned. Sections 9.2 and 9.3 are planned.
 ```
 
-Object detection from a LiDAR point cloud in Python: search for neighboring points with a kd-tree, then fit rectangles to the clusters (L-shape fitting).
+Object detection from a LiDAR point cloud in Python: search for neighboring points with a kd-tree, then fit rectangles to the clusters (L-shape fitting). This chapter also covers line fitting with RANSAC.
 
 ## Sections
 
