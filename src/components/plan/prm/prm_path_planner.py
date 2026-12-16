@@ -58,6 +58,48 @@ class PrmPathPlanner:
                  x_lim=None, y_lim=None,
                  path_filename=None, gif_name=None,
                  n_samples=500, connect_radius=5.0, seed=42):
+        """
+        Initialize the PRM planner, then build the road map, search it and
+        optionally visualize the search.
+        Args:
+            start: (x, y) tuple for the start position in world coordinates [m].
+                It is not checked: it becomes a node of the road map like the
+                samples, so on a non-zero cell or outside the grid it gets no
+                edges and no path is found.
+            goal: (x, y) tuple for the goal position in world coordinates [m],
+                handled the same way as start.
+            map_file: Path to the occupancy grid file. ".npy", ".json" and
+                ".png" (binarized at 0.5) are accepted. In the grid, 0 is a
+                free cell and a non-zero value is an obstacle.
+            x_lim: MinMax of the grid's x range in world coordinates [m]. The
+                cell size is derived from it, so this is required even though
+                it defaults to None: resolution = (x_max - x_min) / columns.
+                Samples are drawn uniformly from this range.
+            y_lim: MinMax of the grid's y range in world coordinates [m], also
+                required. Cells are assumed square, so the same resolution is
+                reused on y. Samples are drawn uniformly from this range.
+            path_filename: Path of the json file the sparse path (at most 20
+                points of the path) is written to. Unlike in AStarPathPlanner,
+                it can be None (the default): then no file is written. No file
+                is written either when no path is found.
+            gif_name: Path of the gif file the search animation is saved to.
+                When it is None there is no visualization at all. With a path
+                the animation is shown with plt.show(), and written to that
+                path only when --save-gif is on the command line
+                (common/save_gif.py).
+            n_samples: Number of collision-free points to sample [-]. Sampling
+                stops when enough samples are found or after at most
+                20 * n_samples attempts, so a crowded map can end up with fewer
+                samples (the number found is printed).
+            connect_radius: Two nodes are connected only if they are at most
+                this far apart [m] and the straight line between them crosses
+                no occupied cell. A larger value can add neighbours, so a path
+                may be found more easily and can be shorter, but it may also
+                mean more lines to check and a longer road map build.
+            seed: Seed of the random number generator that draws the samples
+                [-]. The same seed with the same map and arguments gives the
+                same road map, and so the same path.
+        """
         self.start = start
         self.goal = goal
         self.n_samples = n_samples
