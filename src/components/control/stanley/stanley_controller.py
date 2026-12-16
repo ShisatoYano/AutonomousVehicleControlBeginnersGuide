@@ -7,7 +7,7 @@ Author: Shisato Yano
 # import path setting
 import sys
 from pathlib import Path
-from math import sin, cos, tan, atan2
+from math import sin, cos, tan, atan2, pi
 
 abs_dir_path = str(Path(__file__).absolute().parent)
 relative_path = "/../../../components/"
@@ -65,6 +65,12 @@ class StanleyController:
         self.SPEED_PROPORTIONAL_GAIN = 1.0
         self.CONTROL_GAIN = 0.5
         self.WHEEL_BASE_M = spec.wheel_base_m
+        # delta in (3) is clipped to +-MAX_STEER_RAD before (4) uses tan(delta).
+        # Past +-pi/2 the tangent changes sign, so an unclipped delta makes the
+        # vehicle turn away from the course instead of back to it. The limit
+        # stays clear of pi/2, where tan(delta) still grows fast enough to turn
+        # a moderate steering angle into a very large yaw rate.
+        self.MAX_STEER_RAD = 1.4
 
         self.course = course
         self.target_course_index = 0
@@ -148,6 +154,8 @@ class StanleyController:
         else:
             error_steer_rad = 0.0
         self.target_steer_rad = -1 * (error_steer_rad + error_yaw_rad)
+        # Keep |delta| inside the limit, where tan(delta) keeps its sign (4).
+        self.target_steer_rad = max(-self.MAX_STEER_RAD, min(self.MAX_STEER_RAD, self.target_steer_rad))
 
         # calculate yaw rate input
         self.target_yaw_rate_rps = curr_spd * tan(self.target_steer_rad) / self.WHEEL_BASE_M
