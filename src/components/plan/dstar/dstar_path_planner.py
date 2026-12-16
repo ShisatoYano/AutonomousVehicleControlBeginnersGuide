@@ -18,8 +18,10 @@ Set ``heuristic_weight=0`` to revert to an uninformed Dijkstra-style flood.
 Key concepts:
     - Tag states: NEW (never visited), OPEN (on priority queue), CLOSED (processed).
     - Each cell stores h(X) = current cost-to-goal estimate.
-    - The priority queue is keyed by k(X) + heuristic(X, robot), which
-      focuses expansion toward the robot's position.
+    - The initial search orders OPEN by k(X) + heuristic(X, robot), which
+      focuses expansion toward the robot's position while all states are LOWER.
+    - Replanning orders OPEN by k(X), with the heuristic only breaking ties,
+      as RAISE / LOWER propagation requires states to leave OPEN in k order.
     - LOWER states propagate optimal costs outward.
     - RAISE states detect cost increases and attempt to find cheaper back-pointers.
 """
@@ -79,11 +81,10 @@ class DStarPathPlanner:
     gif_name : str, optional
         If provided, the search animation is saved here as a GIF.
     heuristic_weight : float, optional
-        Weight for the Euclidean heuristic that biases the search toward
-        the robot.  ``1.0`` (default) gives an A*-like informed search.
+        Weight for the Euclidean heuristic that biases the initial search
+        toward the robot.  ``1.0`` (default) gives an A*-like informed search.
         ``0.0`` disables the heuristic (Dijkstra-style uniform flood).
-        Values ``> 1.0`` are more aggressive but may over-expand during
-        replanning.
+        During ``replan()`` the heuristic only breaks ties between equal k.
     """
 
     # 8-connected neighbourhood (dx, dy, cost)
@@ -113,8 +114,8 @@ class DStarPathPlanner:
         self.start_idx = self._world_to_grid(start)
         self.goal_idx = self._world_to_grid(goal)
 
-        # The heuristic target: the search runs backward from goal, so the
-        # heuristic biases expansion toward the robot (start) position.
+        # The initial-search heuristic target: the search runs backward from
+        # the goal, so the heuristic biases expansion toward the robot.
         self._focus_target = self.start_idx
 
         # D* bookkeeping ---------------------------------------------------
@@ -127,10 +128,12 @@ class DStarPathPlanner:
         # parent back-pointers (toward the goal)
         self.parent = {}  # (r,c) -> (pr,pc) or None
 
-        # Priority queue: entries are (f_value, counter, (row, col))
-        # where f = k + heuristic_weight * euclidean(node, focus_target)
+        # Entries are (priority, tie_breaker, counter, (row, col)).  The initial
+        # search uses k + heuristic; replanning uses k, with heuristic tie
+        # breaking, so RAISE / LOWER states leave OPEN in the required k order.
         self._open_list = []
         self._counter = 0
+        self._is_replanning = False
 
         # Logging for visualisation
         self.explored_nodes = []
@@ -163,8 +166,9 @@ class DStarPathPlanner:
     def _heuristic(self, node):
         """Euclidean distance from *node* to the focus target (the robot).
 
-        The D* search runs backward from the goal, so biasing toward the
-        robot focuses the search and avoids flooding the entire grid.
+        The D* search runs backward from the goal, so biasing the initial
+        search toward the robot avoids flooding the entire grid.  During
+        ``replan()`` it only breaks ties between equal k.
         Returns 0 when ``heuristic_weight`` is 0 (Dijkstra mode).
         """
         if self.heuristic_weight == 0:
@@ -176,10 +180,10 @@ class DStarPathPlanner:
     def _insert(self, node, h_new):
         """Insert or re-insert *node* into the OPEN list with updated cost.
 
-        The heap key is ``k + heuristic(node)`` so that expansion is biased
-        toward the robot.  The ``k`` value stored on the node remains
-        un-biased so that the RAISE / LOWER logic (which compares ``k_old``
-        against ``h``) is unaffected.
+        During the initial search the heap priority is ``k + heuristic(node)``
+        to focus its LOWER-only expansion toward the robot.  During replanning
+        the priority is ``k`` because mixed RAISE / LOWER propagation requires
+        k order; the heuristic only breaks ties between equal k values.
         """
         r, c = node
         if self.tag[r, c] == _Tag.NEW:
@@ -192,16 +196,27 @@ class DStarPathPlanner:
         self.h[r, c] = h_new
         self.tag[r, c] = _Tag.OPEN
         self._counter += 1
-        f_val = k_val + self._heuristic(node)
-        heapq.heappush(self._open_list, (f_val, self._counter, (r, c)))
+        if self._is_replanning:
+            priority = k_val
+            tie_breaker = self._heuristic(node)
+        else:
+            priority = k_val + self._heuristic(node)
+            tie_breaker = 0.0
+        heapq.heappush(
+            self._open_list,
+            (priority, tie_breaker, self._counter, (r, c)),
+        )
 
     def _get_kmin(self):
-        """Return the minimum key on the OPEN list (or -1 if empty)."""
+        """Return k of the cell at the top of OPEN (or -1 if empty).
+
+        This is the minimum k once ``replan()`` has ordered OPEN by k.
+        """
         while self._open_list:
-            k_val, _, node = self._open_list[0]
+            _, _, _, node = self._open_list[0]
             r, c = node
             if self.tag[r, c] == _Tag.OPEN:
-                return k_val
+                return self.k[r, c]
             heapq.heappop(self._open_list)  # stale entry
         return -1
 
@@ -236,21 +251,20 @@ class DStarPathPlanner:
         Pop the minimum-key OPEN state and propagate costs.
 
         Returns the k value of the processed state, or -1 if OPEN is empty.
-        This follows Stentz's RAISE / LOWER propagation logic.
-
-        Note: the heap stores ``f = k + heuristic`` for ordering, but the
-        RAISE / LOWER logic uses the un-biased ``k`` value stored on the cell.
+        The initial search may pop by ``k + heuristic`` because it contains
+        only LOWER states.  Replanning pops by ``k``, as required for correct
+        mixed RAISE / LOWER propagation in Stentz's algorithm.
         """
         # Pop a valid OPEN entry
         while self._open_list:
-            _f_val, _, node = heapq.heappop(self._open_list)
+            _priority, _, _, node = heapq.heappop(self._open_list)
             r, c = node
             if self.tag[r, c] == _Tag.OPEN:
                 break
         else:
             return -1  # OPEN list exhausted
 
-        # Recover the real k (without heuristic) for RAISE/LOWER comparison
+        # Read the un-biased k for the RAISE / LOWER comparison.
         k_old = self.k[r, c]
 
         self.tag[r, c] = _Tag.CLOSED
@@ -371,9 +385,22 @@ class DStarPathPlanner:
         if current_pos_idx is None:
             current_pos_idx = self.start_idx
 
-        # Refocus the heuristic toward the robot's current position so
-        # that replan expansion is biased toward where the robot is now.
+        # Refocus the tie-break heuristic toward the robot's current position.
         self._focus_target = current_pos_idx
+
+        # update_obstacles() may have inserted entries using initial-search
+        # priorities.  Rebuild OPEN once with raw k priorities before repair;
+        # the heuristic only orders entries whose k values are equal.
+        self._is_replanning = True
+        open_cells = np.argwhere(self.tag == _Tag.OPEN)
+        self._open_list = []
+        for r, c in open_cells:
+            self._counter += 1
+            node = (int(r), int(c))
+            heapq.heappush(
+                self._open_list,
+                (self.k[node], self._heuristic(node), self._counter, node),
+            )
 
         prev_len = len(self.explored_nodes)
 
