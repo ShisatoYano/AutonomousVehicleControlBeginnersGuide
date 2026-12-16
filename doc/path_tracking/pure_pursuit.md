@@ -115,7 +115,7 @@ At every time step, given the state (x, y, theta, v) at the rear axle:
 ```
 
 In step 2, the point found is a little farther than $l_d$, by less than the spacing between two course points (0.1 m in the parameter $s$, up to about 0.16 m along the course in the simulations), and (4) uses $l_d$, not the distance to that point. If the vehicle is more than $l_d$ away from the course, the nearest point itself is used.
- 
+
 ## Limits
 
 - **Tuning the look-ahead distance.** A short $l_d$ is a high gain $2 / l_d^2$ in (3): the vehicle comes back to the course quickly, but a delay in the real steering or noise in the position makes it weave. A long $l_d$ is smooth but slow to come back. (7) shows that the kinematic model alone never weaves; the oscillations of a real vehicle come from what the model leaves out.
