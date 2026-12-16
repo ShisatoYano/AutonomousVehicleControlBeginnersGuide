@@ -100,7 +100,7 @@ The controllers don't evaluate the spline at every step. The course is sampled o
 **Target speed.** The target speed is a constant given for the course (20 km/h in the path tracking simulations), with two changes:
 
 - **Switch-backs.** If the yaw angle of two neighboring samples differs by between $\pi/4$ and $\pi/2$ rad, the course is taken to reverse direction there. The target speed is 0 at that sample, and its sign flips after it, so the vehicle drives that part backward.
-- **Stopping at the end.** Over the last 100 samples (10 m), the target speed decreases linearly to 0, so the vehicle stops at the end of the course.
+- **Stopping at the end.** Over the last 100 samples (10 m of $s$, about 15.9 m along the course in the simulations), the target speed decreases linearly to 0, so the vehicle stops at the end of the course.
 
 ## Algorithm
 
