@@ -46,3 +46,23 @@ def test_straight_line_has_constant_yaw_and_zero_curvature(dx, dy):
         s = ratio * spline.s[-1]
         assert spline.calc_yaw_angle(s) == pytest.approx(math.atan2(dy, dx))
         assert spline.calc_curvature(s) == pytest.approx(0.0, abs=1e-9)
+
+
+# A radius other than 1, so the denominator (dx**2 + dy**2)**(3/2) is not
+# about 1 and a wrong exponent changes the result
+RADIUS_M = 5.0
+
+
+# Counterclockwise points turn left (curvature +1/R), clockwise points turn
+# right (curvature -1/R)
+@pytest.mark.parametrize("direction", [1, -1])
+def test_curvature_on_a_circle_is_one_over_radius_with_the_turning_sign(direction):
+    # 41 points around a full circle, starting and ending at (R, 0)
+    angles = [direction * 2.0 * math.pi * i / 40 for i in range(41)]
+    spline = CubicSpline2D([RADIUS_M * math.cos(a) for a in angles],
+                           [RADIUS_M * math.sin(a) for a in angles])
+
+    # The second derivative of the spline is 0 at both ends, so check the middle part only
+    for ratio in [0.2, 0.35, 0.5, 0.65, 0.8]:
+        s = ratio * spline.s[-1]
+        assert spline.calc_curvature(s) == pytest.approx(direction / RADIUS_M, rel=0.003)
