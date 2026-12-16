@@ -29,8 +29,10 @@ class GradientPathPlanner:
                  stuck_threshold=1e-5, stuck_count_limit=20):
         """
         potential_file: JSON with potential grid + metadata
-        start: (x, y) world coordinates
+        start: (x, y) world coordinates [m]
         step_size: metres per iteration
+        max_iterations: step limit; if reached, plan() returns success=False,
+            termination_reason "max_iterations" and the path followed so far
         goal_tolerance: close-enough distance to goal [m]
         stuck_threshold: gradient magnitude treated as zero
         stuck_count_limit: consecutive zero-gradient steps before giving up
