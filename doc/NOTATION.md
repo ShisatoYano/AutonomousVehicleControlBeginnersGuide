@@ -42,7 +42,7 @@ This page defines the symbols and units used in the whole book. Each chapter fol
 | $G = \partial f / \partial \mathbf{u}$ | Jacobian of the motion model with respect to the input |
 | $H = \partial h / \partial \mathbf{x}$ | Jacobian of the observation model |
 | $Q$ | Covariance of the input (process) noise |
-| $R$ | Covariance of the observation noise |
+| $R$ | Covariance of the observation noise. In [Path tracking](#path-tracking), $R$ is a turning radius |
 | $\boldsymbol{\varepsilon}_t$, $\sigma_a$, $\sigma_\omega$ | Input noise added to $\mathbf{u}_t$, $\boldsymbol{\varepsilon}_t \sim \mathcal{N}(\mathbf{0}, Q)$ with $Q = \mathrm{diag}(\sigma_a^2, \sigma_\omega^2)$, the standard deviations of the acceleration (m/s²) and the yaw rate (rad/s). Not the sample noise $\boldsymbol{\varepsilon}_{i,k}$ of MPPI, whose standard deviations [10.4](optimal_control/mppi.md) also writes $\sigma_\delta$, $\sigma_a$ |
 | $\boldsymbol{\eta}_t$, $\sigma_x$, $\sigma_y$ | Observation noise of a GNSS position, $\boldsymbol{\eta}_t \sim \mathcal{N}(\mathbf{0}, R)$ with $R = \mathrm{diag}(\sigma_x^2, \sigma_y^2)$, the standard deviations in m |
 | $S$ | Covariance of the innovation $\mathbf{z}_t - h(\bar{\mathbf{x}}_t)$ |
@@ -71,10 +71,16 @@ With these symbols, the EKF prediction is $\bar{P}_t = F P_{t-1} F^\top + G Q G^
 | $\theta_e$ | Heading error: $\theta - \theta_r$, the vehicle's yaw minus the course's yaw at the target point, wrapped into $[-\pi, \pi)$ | rad |
 | $\theta_r$, $v_r$ | Yaw and speed of the reference course at the target point | rad, m/s |
 | $\kappa$ | Curvature of the course | 1/m |
+| $\kappa_n$ | Curvature of the course point nearest to the rear axle, used by adaptive Pure Pursuit to shorten $l_d$ in curves | 1/m |
 | $s$ | Distance along the course; in [4.1](path_tracking/cubic_spline.md) also the spline's chord-length parameter, which is close to it | m |
 | $l_d$ | Look-ahead distance of Pure Pursuit, from the rear axle to the look-ahead point | m |
+| $l_{d,\min}$ | Minimum look-ahead distance of Pure Pursuit, used when the vehicle stands still: $l_d = k\,v + l_{d,\min}$ | m |
+| $l_{d,\max}$ | Maximum look-ahead distance of adaptive Pure Pursuit: the upper limit of $l_d$ | m |
 | $\alpha$ | Angle from the vehicle's heading to the look-ahead point | rad |
+| $x_p, y_p$ | Look-ahead point: the point on the course at the distance $l_d$ from the rear axle, ahead of the vehicle, in the global frame | m |
+| $e_p$ | Lateral offset of the look-ahead point in the vehicle's frame: how far the point is to the left of the heading, $e_p = l_d \sin\alpha$. Not the lateral error $e$ from the course | m |
 | $k$ | Gain of a controller (each chapter states which one) | - |
+| $R$ | Turning radius: radius of the arc through the rear axle and the look-ahead point, $R = l_d / (2\sin\alpha) = 1/\kappa$. Not the observation noise covariance $R$ of [Estimation](#estimation) | m |
 
 ## Perception
 
