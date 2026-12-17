@@ -405,6 +405,12 @@ class MPCController:
         vel = float(state.get_speed_mps())
         x0  = np.array([[px], [py], [yaw], [vel]])
 
+        # On the first update, start the windowed search at the course point
+        # nearest to the vehicle instead of at index 0, so a vehicle that
+        # starts far along the course does not get a reference behind it.
+        if not self._initialized:
+            self._prev_waypoint_idx = self.course.search_nearest_point_index(state)
+
         self._current_ref = self._get_reference_trajectory(px, py, vel)
 
         dist_to_goal = float("inf")

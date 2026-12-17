@@ -138,3 +138,14 @@ def test_the_brake_latch_does_not_release_away_from_the_goal(straight_course: Cu
 
     assert controller.get_target_steer_rad() == 0.0
     assert controller.get_target_accel_mps2() == pytest.approx(-2.0)
+
+
+@pytest.mark.parametrize("x_m", [3.0, 10.0, 30.0])
+def test_first_update_keeps_the_speed_anywhere_on_the_course(straight_course: CubicSplineCourse, x_m: float) -> None:
+    # 10 and 30 m are past the first 60 course points (6 m), where the first
+    # update used to get a reference behind the vehicle and brake at -2 m/s^2 (#540).
+    controller = make_controller(straight_course)
+
+    update_at(controller, x_m, 0.0)
+
+    assert abs(controller.get_target_accel_mps2()) < 0.2
