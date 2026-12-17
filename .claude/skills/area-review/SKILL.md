@@ -10,18 +10,18 @@ Checks one area's code, simulations and book chapter together for defects, mista
 ## Prerequisites
 
 - If no area was named, ask the maintainer which one to check
-- Run `git fetch origin`, export `origin/main` with `git archive <sha> | tar -x -C <temp dir>`, and run everything there. Run the simulations with `show_plot = False` or `MPLBACKEND=Agg`
+- Run `git fetch origin`, export `origin/main` with `git archive <sha> | tar -x -C <temp dir>`, and run everything there. Run the simulations with `show_plot = False` and `MPLBACKEND=Agg`: with `MPLBACKEND=Agg` alone, `main()` finishes without advancing the simulation
 - The reviewer and the refuter are two different subagents (both `model: opus`). The refuter gets the findings, not the reviewer's reasoning or scripts, so it doesn't start from the same conclusion
 
 ## Areas
 
 One area per review, in this order. An area is the folders under `src/`, their tests, and the book chapter (`doc/<folder>/`) whose "Sections" list has the simulations. A component belongs to the same area as the chapter of the simulation that uses it. Read the chapters before and after it for the connections.
 
-1. Path tracking: `control/`, `course/`, `doc/path_tracking/`, `doc/optimal_control/`
+1. Path tracking: `control/` except `aeb/`, `course/`, `doc/path_tracking/`, `doc/optimal_control/`
 2. Path planning on a grid: Dijkstra, A*, bidirectional A*, Hybrid A*, D*, `doc/path_planning/`
 3. Path planning by sampling, optimization and learning: the other planners of `plan/`, `control/aeb/`, `mapping/polar_histogram/`, `doc/path_planning/`, `doc/obstacle_avoidance/`
 4. Localization: `localization/`, `doc/localization/`
-5. Mapping: `mapping/`, `doc/mapping/`
+5. Mapping: `mapping/` except `polar_histogram/`, `doc/mapping/`
 6. Perception, sensors and prediction: `detection/`, `search/`, `sensors/`, `prediction/`, `doc/perception/`, `doc/sensors/`, `doc/object_tracking/`
 7. Vehicle and simulator: `vehicle/`, `state/`, `obstacle/`, `visualization/`, `array/`, `common/`, `doc/vehicle_model/`, `doc/simulator/`
 8. The whole: README, `doc/index.md`, the order of the chapters and their entry pages, `doc/getting_started/`, `doc/NOTATION.md`, `doc/WRITING_GUIDE.md`, `doc/ARCHITECTURE.md`, the notebooks and the roadmap
@@ -48,4 +48,4 @@ One area per review, in this order. An area is the folders under `src/`, their t
 
 - The findings that hold, the ones that hold in part, and the refuted ones with the reason
 - The issue drafts, and the findings that duplicate an issue
-- The time used, and what was not checked
+- The time used, the findings over the limit (not refuted), and what was not checked
