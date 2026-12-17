@@ -114,7 +114,7 @@ At every time step, given the state (x, y, theta, v) at the rear axle:
    at the look-ahead point
 ```
 
-In step 2, the point found is a little farther than $l_d$, by less than the spacing between two course points (0.1 m in the parameter $s$, up to about 0.16 m along the course in the simulations), and (4) uses $l_d$, not the distance to that point. If the vehicle is more than $l_d$ away from the course, the nearest point itself is used.
+In step 2, the point found is a little farther than $l_d$, by less than the spacing between two course points (0.1 m in the parameter $s$, up to about 0.17 m along the course in the simulations), and (4) uses $l_d$, not the distance to that point. If the vehicle is more than $l_d$ away from the course, the nearest point itself is used.
 
 ## Limits
 
