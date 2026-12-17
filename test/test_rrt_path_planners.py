@@ -47,13 +47,14 @@ def wall_grid() -> npt.NDArray[np.float64]:
 
 
 def run_planner(planner_class: type, grid: npt.NDArray[np.float64],
-                tmp_path: Path, **options: bool) -> Any:
-    """Run the planner from START to GOAL on the grid and return the planner."""
+                tmp_path: Path, start: tuple[float, float] = START,
+                **options: bool) -> Any:
+    """Run the planner from start to GOAL on the grid and return the planner."""
     map_file = tmp_path / "grid.npy"
     np.save(map_file, grid)
 
     rows, cols = grid.shape
-    return planner_class(START, GOAL, str(map_file),
+    return planner_class(start, GOAL, str(map_file),
                          x_lim=MinMax(0, cols), y_lim=MinMax(0, rows),
                          path_filename=str(tmp_path / "path.json"), gif_name=None,
                          max_iterations=MAX_ITERATIONS, step_size=STEP_SIZE_M, **options)
@@ -153,3 +154,28 @@ def test_rrt_star_returns_the_shortest_path_in_the_final_tree(tmp_path: Path) ->
 
     assert path_length(planner.path) == pytest.approx(min(lengths))
     assert planner.path_history[-1][1] == pytest.approx(min(lengths))
+
+
+@pytest.mark.parametrize("stop_at_first_solution", [True, False])
+def test_rrt_star_goes_straight_to_a_goal_next_to_the_start(stop_at_first_solution: bool, tmp_path: Path) -> None:
+    # The start is within two steps of the goal, so it can be connected to the goal directly
+    start = (GOAL[0] - 1.8 * STEP_SIZE_M, GOAL[1])
+
+    np.random.seed(0)
+    planner = run_planner(RrtStarPathPlanner, np.zeros((10, 10)), tmp_path, start=start,
+                          stop_at_first_solution=stop_at_first_solution)
+
+    assert planner.path == [start, GOAL]
+
+
+def test_rrt_star_does_not_connect_to_the_goal_through_a_wall(tmp_path: Path) -> None:
+    # Walls on all four sides of the goal cell, so the goal can't be reached. The start is in the free
+    # cell diagonally next to it: nodes get close to the goal, but the way there cuts a wall.
+    grid = np.zeros((10, 10))
+    grid[[0, 2], 8] = 1
+    grid[1, [7, 9]] = 1
+
+    np.random.seed(0)
+    planner = run_planner(RrtStarPathPlanner, grid, tmp_path, start=(7.5, 2.5))
+
+    assert GOAL not in planner.path
