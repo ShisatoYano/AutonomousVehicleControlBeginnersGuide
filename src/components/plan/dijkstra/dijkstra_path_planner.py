@@ -60,10 +60,10 @@ class DijkstraPathPlanner:
                 to. Required as well: once the goal is reached, save_path()
                 calls Path() on it, which raises TypeError on None.
             gif_name: Path of the gif file the search animation is saved to.
-                When it is None there is no visualization at all. With a path
-                the animation is shown with plt.show(), and written to that
-                path only when --save-gif is on the command line
-                (common/save_gif.py).
+                When it is None there is no visualization at all. With
+                --save-gif on the command line the animation is saved to that
+                path and not shown; without it the animation is shown with
+                plt.show() and nothing is written (common/save_gif.py).
         """
         self.start = start
         self.goal = goal

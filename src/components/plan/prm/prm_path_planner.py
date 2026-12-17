@@ -83,10 +83,10 @@ class PrmPathPlanner:
                 it can be None (the default): then no file is written. No file
                 is written either when no path is found.
             gif_name: Path of the gif file the search animation is saved to.
-                When it is None there is no visualization at all. With a path
-                the animation is shown with plt.show(), and written to that
-                path only when --save-gif is on the command line
-                (common/save_gif.py).
+                When it is None there is no visualization at all. With
+                --save-gif on the command line the animation is saved to that
+                path and not shown; without it the animation is shown with
+                plt.show() and nothing is written (common/save_gif.py).
             n_samples: Number of collision-free points to sample [-]. Sampling
                 stops when enough samples are found or after at most
                 20 * n_samples attempts, so a crowded map can end up with fewer
