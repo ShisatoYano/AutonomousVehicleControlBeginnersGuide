@@ -4,7 +4,7 @@ The Stanley controller for path tracking explained, with its equations and a Pyt
 
 ## Problem and intuition
 
-A path tracking controller has to decide the steering angle at every time step so that the vehicle follows a given course. The Stanley controller was used by Stanford's car "Stanley", which won the DARPA Grand Challenge in 2005 [1].
+A path tracking controller has to decide the steering angle at every time step so that the vehicle follows a given course, such as the one of [4.1](cubic_spline.md). The Stanley controller was used by Stanford's car "Stanley", which won the DARPA Grand Challenge in 2005 [1].
 
 It combines two simple ideas:
 
@@ -21,7 +21,7 @@ Both are measured at the **front axle**, because the front wheels are the ones t
 
 The symbols follow [Notation and Units](../NOTATION.md).
 
-**Front axle position.** The vehicle's state $(x, y, \theta, v)$ is given at the rear axle. The front axle is the wheelbase $L$ ahead along the heading:
+**Front axle position.** The vehicle's state $(x, y, \theta, v)$ is given at the rear axle, as in the kinematic bicycle model of [3.1](../vehicle_model/kinematic_bicycle_model.md). The front axle is the wheelbase $L$ ahead along the heading:
 
 $$
 x_f = x + L\cos\theta, \qquad y_f = y + L\sin\theta \tag{1}
@@ -55,7 +55,7 @@ The minus sign comes from the sign convention of (2): both errors are positive w
 
 **In short**, the Stanley controller is made of three parts: the **heading error** term $\theta_e$, the **cross-track error** term $\arctan(k e / v)$ with its gain $k$ and the speed $v$, and the **front axle** as the point where both errors are measured. It doesn't look ahead along the course, as [Pure Pursuit](pure_pursuit.md) does, and it doesn't use the course's curvature, as [rear wheel feedback](rear_wheel_feedback.md) does. The original paper adds a softening constant for low speed and terms for tire slip and actuator delay; this implementation leaves them out (see Limits).
 
-**Yaw rate.** The vehicle model of this project takes a yaw rate as its input, so the steering angle is turned into a yaw rate with the kinematic bicycle model:
+**Yaw rate.** The vehicle model of this project takes a yaw rate as its input, so the steering angle is turned into a yaw rate with equation (3) of the kinematic bicycle model of [3.1](../vehicle_model/kinematic_bicycle_model.md):
 
 $$
 \omega = \frac{v \tan\delta}{L} \tag{4}
