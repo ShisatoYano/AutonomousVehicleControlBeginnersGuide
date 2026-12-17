@@ -5,8 +5,10 @@ Author: Erwin Lejeune
 
 This module implements the RRT* (Rapidly-exploring Random Tree Star) algorithm for path planning.
 RRT* is an improved version of RRT that includes path optimization through rewiring.
-After adding a new node, RRT* finds nearby nodes and optimizes the tree structure by
-rewiring nodes to use better parents, resulting in asymptotically optimal paths.
+After adding a new node, RRT* connects it to the nearby node that gives the lowest cost, and
+rewires the other nearby nodes through the new node when that makes them cheaper.
+By default, the search doesn't stop at the first path to the goal. It keeps adding and rewiring
+nodes until max_iterations, so the path gets shorter or stays the same as more samples are added.
 """
 
 import numpy as np
@@ -14,6 +16,7 @@ import matplotlib.pyplot as plt
 import matplotlib.animation as anm
 import sys
 from pathlib import Path
+from matplotlib.collections import LineCollection
 from matplotlib.colors import ListedColormap
 
 abs_dir_path = str(Path(__file__).absolute().parent)
@@ -37,9 +40,15 @@ from grid_line_cells import cells_on_segment
 from min_max import MinMax
 import json
 
+# The search animation shows the tree once every this number of iterations
+ITERATIONS_PER_FRAME = 25
+# The last frame is repeated this number of times, so the final path can be seen
+NUM_LAST_FRAMES = 20
+
 
 class RrtStarPathPlanner:
-    def __init__(self, start, goal, map_file, x_lim=None, y_lim=None, path_filename=None, gif_name=None, max_iterations=5000, step_size=0.5, goal_sample_rate=0.05, rewire_radius=None):
+    def __init__(self, start, goal, map_file, x_lim=None, y_lim=None, path_filename=None, gif_name=None, max_iterations=5000, step_size=0.5, goal_sample_rate=0.05, rewire_radius=None,
+                 stop_at_first_solution: bool = False):
         """
         Initialize the RRT* planner.
         Args:
@@ -54,6 +63,8 @@ class RrtStarPathPlanner:
             step_size: Maximum distance to extend the tree in each step.
             goal_sample_rate: Probability of sampling the goal position.
             rewire_radius: Radius for finding nearby nodes for rewiring. If None, uses step_size * 2.
+            stop_at_first_solution: If False, all max_iterations iterations are run to keep shortening the path.
+                If True, the search stops at the first path to the goal.
         """
         self.start = start
         self.goal = goal
@@ -73,6 +84,11 @@ class RrtStarPathPlanner:
         self.step_size = step_size
         self.goal_sample_rate = goal_sample_rate
         self.rewire_radius = rewire_radius if rewire_radius is not None else step_size * 2.0
+        self.stop_at_first_solution = stop_at_first_solution
+        # (iteration, path length [m], path) every time a shorter path to the goal is found
+        self.path_history = []
+        # (iteration, tree edges, number of paths found) for each frame of the animation
+        self.tree_history = []
         self.start_idx = self._world_to_grid(self.start)
         self.goal_idx = self._world_to_grid(self.goal)
 
@@ -216,14 +232,22 @@ class RrtStarPathPlanner:
 
     def search(self):
         """
-        RRT* algorithm to find an optimized path from start to goal.
+        RRT* algorithm to find a path from start to goal and to shorten it.
+
+        The goal is not a node of the tree during the search. Instead, goal_parents keeps every node
+        that can be connected to the goal, and the shortest path goes through the best one of them.
         """
         nodes = [self.start]  # Initialize tree with start node
         parent = {0: None}  # Parent relationship in the tree
         cost = {0: 0.0}  # Cost from start to each node
+        goal_parents = []  # Indices of the nodes that can be connected to the goal
+        num_iterations = self.max_iterations
         print(f"Start: {self.start}, Goal: {self.goal}")
 
         for iteration in range(self.max_iterations):
+            if iteration % ITERATIONS_PER_FRAME == 0:
+                self._record_tree(iteration)
+
             # Sample a random point or the goal with a certain probability
             if np.random.rand() < self.goal_sample_rate:
                 random_point = self.goal
@@ -300,35 +324,40 @@ class RrtStarPathPlanner:
                         # Update costs of all descendants (propagate cost change)
                         self._update_descendant_costs(nodes, parent, cost, nearby_idx)
 
-            # Check if the new node is close enough to the goal
+            # Check if the new node can be connected to the goal. A node on the goal itself is skipped,
+            # because the path would contain the goal twice.
             distance_to_goal = np.linalg.norm(np.array(new_node) - np.array(self.goal))
-            if distance_to_goal < self.step_size * 2:
-                # Try to connect to the goal
+            if 1e-6 < distance_to_goal < self.step_size * 2:
                 if self.line_collision_check(new_node, self.goal):
-                    print(f"Goal reached at iteration {iteration}")
-                    # Find best parent for goal
-                    goal_nearby = self.get_nearby_nodes(nodes, self.goal, self.rewire_radius)
-                    best_goal_parent = node_idx
-                    best_goal_cost = cost[node_idx] + np.linalg.norm(np.array(self.goal) - np.array(new_node))
-                    
-                    for nearby_node, nearby_idx in goal_nearby:
-                        if self.line_collision_check(nearby_node, self.goal):
-                            new_cost = cost[nearby_idx] + np.linalg.norm(np.array(self.goal) - np.array(nearby_node))
-                            if new_cost < best_goal_cost:
-                                best_goal_cost = new_cost
-                                best_goal_parent = nearby_idx
-                    
-                    goal_node_idx = len(nodes)
-                    parent[goal_node_idx] = best_goal_parent
-                    cost[goal_node_idx] = best_goal_cost
-                    nodes.append(self.goal)
-                    self.explored_nodes.append(self.goal)
-                    self.tree_edges.append((nodes[best_goal_parent], self.goal))
-                    self.path = self._reconstruct_rrt_path(nodes, parent, goal_node_idx)
-                    sparse_path = self.make_sparse_path(self.path)
-                    self.save_path(sparse_path, self.path_filename)
-                    return
+                    goal_parents.append(node_idx)
 
+            if not goal_parents:
+                continue
+
+            # Rewiring can lower the cost of any node, so calculate the path lengths again from the current costs
+            path_lengths = [cost[idx] + np.linalg.norm(np.array(self.goal) - np.array(nodes[idx])) for idx in goal_parents]
+            shortest = np.argmin(path_lengths)
+            if not self.path_history or path_lengths[shortest] < self.path_history[-1][1]:
+                path = self._reconstruct_rrt_path(nodes, parent, goal_parents[shortest]) + [self.goal]
+                self.path_history.append((iteration, path_lengths[shortest], path))
+
+            if self.stop_at_first_solution:
+                num_iterations = iteration + 1
+                break
+
+        if self.path_history:
+            first_iteration, first_length, _ = self.path_history[0]
+            _, final_length, self.path = self.path_history[-1]
+            print(f"First path found at iteration {first_iteration}: {first_length:.2f} m")
+            print(f"Shortest path after {num_iterations} iterations: {final_length:.2f} m")
+            self.explored_nodes.append(self.goal)
+            self.tree_edges.append((self.path[-2], self.goal))
+            self._record_tree(num_iterations)
+            sparse_path = self.make_sparse_path(self.path)
+            self.save_path(sparse_path, self.path_filename)
+            return
+
+        self._record_tree(num_iterations)
         print(f"Goal not found within {self.max_iterations} iterations.")
         # If goal is not found, return the path to the closest node
         if len(nodes) > 1:
@@ -337,6 +366,15 @@ class RrtStarPathPlanner:
             self.path = self._reconstruct_rrt_path(nodes, parent, closest_idx)
             sparse_path = self.make_sparse_path(self.path)
             self.save_path(sparse_path, self.path_filename)
+
+    def _record_tree(self, iteration: int) -> None:
+        """
+        Record the current tree for the animation.
+        The edges are copied, because rewiring replaces edges that were already drawn.
+        Args:
+            iteration: Number of iterations done so far.
+        """
+        self.tree_history.append((iteration, list(self.tree_edges), len(self.path_history)))
 
     def _update_descendant_costs(self, nodes, parent, cost, node_idx):
         """
@@ -417,9 +455,9 @@ class RrtStarPathPlanner:
         self.anime = anm.FuncAnimation(
             figure,
             self.update_frame,
-            fargs=(axes, self.path),
-            frames=len(self.explored_nodes) + len(self.path),
-            interval=50,
+            fargs=(axes,),
+            frames=len(self.tree_history) + NUM_LAST_FRAMES,
+            interval=100,
             repeat=False,
         )
 
@@ -436,15 +474,16 @@ class RrtStarPathPlanner:
         plt.clf()
         plt.close()
 
-    def update_frame(self, i, axes, path):
+    def update_frame(self, i, axes):
         """
-        Update frame for visualization showing RRT* tree growth and path.
+        Update frame for visualization showing the tree and the shortest path at one iteration.
+        The first path stays visible, so it can be compared with the shortest one.
         Args:
             i: Current frame index.
             axes: Matplotlib axes to draw on.
-            path: The reconstructed path to draw after exploration.
         """
         axes.clear()
+        iteration, tree_edges, num_paths = self.tree_history[min(i, len(self.tree_history) - 1)]
 
         colors = [
             [1.0, 1.0, 1.0],  # Free space (white)
@@ -455,27 +494,17 @@ class RrtStarPathPlanner:
         axes.imshow(self.grid, extent=[self.x_range[0], self.x_range[-1], self.y_range[0], self.y_range[-1]],
                     origin='lower', cmap=custom_cmap, alpha=0.8)
 
-        # Draw tree edges up to the current frame
-        num_edges = int((i / (len(self.tree_edges) + len(self.path))) * len(self.tree_edges))
-        for j in range(min(num_edges, len(self.tree_edges))):
-            edge = self.tree_edges[j]
-            axes.plot([edge[0][0], edge[1][0]], [edge[0][1], edge[1][1]], 'b-', linewidth=0.5, alpha=0.5)
+        # Draw the tree as it was at this iteration
+        axes.add_collection(LineCollection(tree_edges, colors='b', linewidths=0.5, alpha=0.5))
 
-        # Draw explored nodes
-        if self.explored_nodes:
-            explored_x = [node[0] for node in self.explored_nodes[:min(i, len(self.explored_nodes))]]
-            explored_y = [node[1] for node in self.explored_nodes[:min(i, len(self.explored_nodes))]]
-            axes.scatter(explored_x, explored_y, c='lightblue', s=5, alpha=0.6)
-
-        # Draw path
-        path_start_frame = len(self.explored_nodes)
-        if i >= path_start_frame and len(path) > 0:
-            path_index = min(i - path_start_frame, len(path) - 1)
-            path_segment = path[:path_index + 1]
-            if len(path_segment) > 1:
-                path_x = [node[0] for node in path_segment]
-                path_y = [node[1] for node in path_segment]
-                axes.plot(path_x, path_y, 'g-', linewidth=2, label="Path")
+        # Draw the first path and the shortest path found so far
+        path_length_text = "no path yet"
+        if num_paths > 0:
+            _, first_length, first_path = self.path_history[0]
+            _, shortest_length, shortest_path = self.path_history[num_paths - 1]
+            path_length_text = f"Path length {shortest_length:.2f} m"
+            axes.plot(*zip(*first_path), '--', color='darkorange', linewidth=2, label=f"First path ({first_length:.2f} m)")
+            axes.plot(*zip(*shortest_path), 'g-', linewidth=2, label="Shortest path so far")
 
         # Draw start and goal
         axes.plot(self.start[0], self.start[1], 'go', markersize=10, label="Start")
@@ -483,8 +512,10 @@ class RrtStarPathPlanner:
 
         axes.set_xlabel("X [m]", fontsize=15)
         axes.set_ylabel("Y [m]", fontsize=15)
-        axes.set_title(f"RRT* Path Planning - Iteration {i}", fontsize=12)
-        axes.legend()
+        axes.set_title(f"RRT* Path Planning - Iteration {iteration}, {path_length_text}", fontsize=12)
+        axes.legend(loc="upper left")
+        axes.set_xlim(self.x_min, self.x_max)
+        axes.set_ylim(self.y_min, self.y_max)
         axes.set_aspect("equal")
 
 

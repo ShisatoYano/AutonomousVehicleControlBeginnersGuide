@@ -4,8 +4,10 @@ Unit test of RrtPathPlanner and RrtStarPathPlanner on a small grid with a wall
 Author: Mohammed Shoaib Choudry
 """
 
+import math
 import sys
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import numpy.typing as npt
@@ -32,6 +34,9 @@ GOAL = (8.5, 1.5)
 # Sampling step for the collision check of the tests, much finer than the
 # planners' own check (20 samples per segment of up to 1 m)
 CHECK_STEP_M = 0.001
+# RRT* runs all iterations, so keep them few. They are enough to find and shorten a path on this grid.
+MAX_ITERATIONS = 500
+STEP_SIZE_M = 0.5
 
 
 def wall_grid() -> npt.NDArray[np.float64]:
@@ -41,17 +46,29 @@ def wall_grid() -> npt.NDArray[np.float64]:
     return grid
 
 
-def plan(planner_class: type, grid: npt.NDArray[np.float64],
-         tmp_path: Path) -> list[tuple[float, float]]:
-    """Run the planner from START to GOAL on the grid and return planner.path."""
+def run_planner(planner_class: type, grid: npt.NDArray[np.float64],
+                tmp_path: Path, **options: bool) -> Any:
+    """Run the planner from START to GOAL on the grid and return the planner."""
     map_file = tmp_path / "grid.npy"
     np.save(map_file, grid)
 
     rows, cols = grid.shape
-    planner = planner_class(START, GOAL, str(map_file),
-                            x_lim=MinMax(0, cols), y_lim=MinMax(0, rows),
-                            path_filename=str(tmp_path / "path.json"), gif_name=None)
+    return planner_class(START, GOAL, str(map_file),
+                         x_lim=MinMax(0, cols), y_lim=MinMax(0, rows),
+                         path_filename=str(tmp_path / "path.json"), gif_name=None,
+                         max_iterations=MAX_ITERATIONS, step_size=STEP_SIZE_M, **options)
+
+
+def plan(planner_class: type, grid: npt.NDArray[np.float64],
+         tmp_path: Path) -> list[tuple[float, float]]:
+    """Run the planner from START to GOAL on the grid and return planner.path."""
+    planner = run_planner(planner_class, grid, tmp_path)
     return [(float(x), float(y)) for x, y in planner.path]
+
+
+def path_length(path: list[tuple[float, float]]) -> float:
+    """Return the sum of the segment lengths of the path [m]."""
+    return sum(math.dist(point1, point2) for point1, point2 in zip(path, path[1:]))
 
 
 def segment_is_free(grid: npt.NDArray[np.float64], point1: tuple[float, float],
@@ -96,3 +113,43 @@ def test_every_segment_of_the_path_is_collision_free(planner_class: type, tmp_pa
     assert len(path) > 2  # the path cannot be one straight segment through the wall
     for point1, point2 in zip(path, path[1:]):
         assert segment_is_free(grid, point1, point2), f"segment {point1} -> {point2} enters an obstacle"
+
+
+@pytest.mark.parametrize("seed", [0, 1, 2])
+def test_rrt_star_shortens_the_first_path(seed: int, tmp_path: Path) -> None:
+    grid = wall_grid()
+
+    np.random.seed(seed)
+    first = run_planner(RrtStarPathPlanner, grid, tmp_path, stop_at_first_solution=True)
+    np.random.seed(seed)
+    final = run_planner(RrtStarPathPlanner, grid, tmp_path, stop_at_first_solution=False)
+
+    # Both runs draw the same samples, so the full run finds the same first
+    # path. With these seeds the later samples make it strictly shorter.
+    assert final.path_history[0][2] == first.path
+    assert path_length(final.path) < path_length(first.path)
+    for planner in (first, final):
+        assert planner.path[0] == START
+        assert planner.path[-1] == GOAL
+        for point1, point2 in zip(planner.path, planner.path[1:]):
+            assert planner.line_collision_check(point1, point2)
+
+
+def test_rrt_star_returns_the_shortest_path_in_the_final_tree(tmp_path: Path) -> None:
+    np.random.seed(0)
+    planner = run_planner(RrtStarPathPlanner, wall_grid(), tmp_path)
+
+    # Rewiring lowers the costs of nodes that were connected to the goal long
+    # before. Follow the final tree from every node near the goal back to the
+    # start, to see that the planner didn't keep an old cost.
+    parent = {child: node for node, child in planner.tree_edges if child != GOAL}
+    lengths = []
+    for node in parent:
+        if math.dist(node, GOAL) < 2 * STEP_SIZE_M and planner.line_collision_check(node, GOAL):
+            path = [GOAL, node]
+            while path[-1] != START:
+                path.append(parent[path[-1]])
+            lengths.append(path_length(path))
+
+    assert path_length(planner.path) == pytest.approx(min(lengths))
+    assert planner.path_history[-1][1] == pytest.approx(min(lengths))
