@@ -1,0 +1,86 @@
+name: Retry_MacOS_CI
+
+# GitHub is sometimes short of macOS runners. It then cancels a job of MacOS_CI that waited about 15 minutes
+# without getting a runner, and the run fails although no test failed. This workflow reruns those jobs later.
+# It never reruns a job that has started, so a test that really failed stays visible.
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  retry:
+    runs-on: ubuntu-latest
+    name: Rerun jobs that got no runner
+    steps:
+    - name: Check the latest run of MacOS_CI
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+      run: |
+        python3 - <<'EOF'
+        import json
+        import os
+        import subprocess
+        import sys
+        import time
+        from datetime import datetime, timedelta, timezone
+
+        repo = os.environ["GH_REPO"]
+        MAX_ATTEMPTS = 5
+        # MacOS_CI runs every week, so the next run replaces an older one
+        MAX_AGE = timedelta(days=7)
+
+        def gh_api(path):
+            # GitHub sometimes answers with an error or an empty body, so each read is tried three times
+            for attempt in range(3):
+                time.sleep(5 * attempt)
+                result = subprocess.run(["gh", "api", path], capture_output=True, text=True)
+                if result.returncode == 0 and result.stdout.strip():
+                    return json.loads(result.stdout)
+                print(result.stderr or f"Empty response from {path}", file=sys.stderr)
+            raise ValueError(f"couldn't read {path}")
+
+        def got_no_runner(job):
+            return job["conclusion"] == "cancelled" and job["steps"] == [] and not job["runner_name"]
+
+        def reason_not_to_rerun(run):
+            # None when the run should be rerun
+            if run["status"] != "completed":
+                return f"it is not completed ({run['status']})"
+            # A run that was stopped ends as "cancelled", one whose jobs got no runner as "failure"
+            if run["conclusion"] != "failure":
+                return f"its conclusion is {run['conclusion']}, not failure"
+            if run["run_attempt"] >= MAX_ATTEMPTS:
+                return f"it was already tried {run['run_attempt']} times"
+            created_at = datetime.fromisoformat(run["created_at"].replace("Z", "+00:00"))
+            if datetime.now(timezone.utc) - created_at > MAX_AGE:
+                return f"it is older than {MAX_AGE.days} days"
+            jobs = gh_api(f"repos/{repo}/actions/runs/{run['id']}/attempts/{run['run_attempt']}/jobs?per_page=100")["jobs"]
+            not_passed = [job for job in jobs if job["conclusion"] not in ("success", "skipped")]
+            if not not_passed:
+                return "no job to rerun was found"
+            started = [job["name"] for job in not_passed if not got_no_runner(job)]
+            if started:
+                return "these jobs failed or stopped for another reason: " + ", ".join(started)
+            return None
+
+        try:
+            # Only the newest run counts: rerunning an older one would test outdated code
+            run = gh_api(f"repos/{repo}/actions/workflows/MacOS_CI.yml/runs?per_page=1")["workflow_runs"][0]
+            print(f"Latest run: {run['html_url']} (attempt {run['run_attempt']})")
+            reason = reason_not_to_rerun(run)
+        except (AttributeError, IndexError, KeyError, TypeError, ValueError) as error:
+            # When in doubt, don't rerun. The next scheduled check tries again
+            print(f"::warning::Not rerun, because the answer from GitHub couldn't be used: {error!r}")
+            sys.exit(0)
+
+        if reason:
+            print(f"Not rerun: {reason}.")
+            sys.exit(0)
+        print("Rerunning the jobs that got no runner.")
+        subprocess.run(["gh", "api", "-X", "POST", f"repos/{repo}/actions/runs/{run['id']}/rerun-failed-jobs"], check=True)
+        EOF
