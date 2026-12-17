@@ -1,8 +1,9 @@
 name: Retry_MacOS_CI
 
-# GitHub is sometimes short of macOS runners. It then cancels a job of MacOS_CI that waited about 15 minutes
+# GitHub is sometimes short of macOS runners. It then cancels a job of MacOS_CI that waited too long
 # without getting a runner, and the run fails although no test failed. This workflow reruns those jobs later.
 # It never reruns a job that has started, so a test that really failed stays visible.
+# It only looks at the weekly (scheduled) run, because whoever starts a run by hand is watching it.
 on:
   schedule:
     - cron: '23 */6 * * *'
@@ -16,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     name: Rerun jobs that got no runner
     steps:
-    - name: Check the latest run of MacOS_CI
+    - name: Check the latest scheduled run of MacOS_CI
       env:
         GH_TOKEN: ${{ github.token }}
         GH_REPO: ${{ github.repository }}
@@ -69,9 +70,9 @@ jobs:
             return None
 
         try:
-            # Only the newest run counts: rerunning an older one would test outdated code
-            run = gh_api(f"repos/{repo}/actions/workflows/MacOS_CI.yml/runs?per_page=1")["workflow_runs"][0]
-            print(f"Latest run: {run['html_url']} (attempt {run['run_attempt']})")
+            # Only the latest scheduled run counts: rerunning an older one would test outdated code
+            run = gh_api(f"repos/{repo}/actions/workflows/MacOS_CI.yml/runs?event=schedule&per_page=1")["workflow_runs"][0]
+            print(f"Latest scheduled run: {run['html_url']} (attempt {run['run_attempt']})")
             reason = reason_not_to_rerun(run)
         except (AttributeError, IndexError, KeyError, TypeError, ValueError) as error:
             # When in doubt, don't rerun. The next scheduled check tries again
