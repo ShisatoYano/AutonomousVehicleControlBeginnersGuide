@@ -283,7 +283,11 @@ jobs:
         if os.environ["PR_CREATED_AT"] >= "2026-11-14":
             checked = re.search(r"^##\s*How I checked it works\s*$(.*?)(?=^##\s|\Z)", body, flags=re.M | re.S)
             if not checked or not checked.group(1).strip():
-                errors.append('Fill in "How I checked it works": the tests you ran and what you looked at.')
+                errors.append(
+                    'Add the heading "## How I checked it works", spelled exactly like this '
+                    '(see .github/pull_request_template.md), and write under it the tests you ran '
+                    'and what you looked at. If this is already there under another heading, rename that heading.'
+                )
 
             has_image = re.search(r"!\[[^\]]*\]\(|<img\s|https://github\.com/user-attachments/assets/", body)
             if not has_image and "no images needed" not in labels and changes_code(files):
