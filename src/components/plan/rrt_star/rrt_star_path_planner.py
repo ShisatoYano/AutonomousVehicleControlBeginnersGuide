@@ -85,9 +85,9 @@ class RrtStarPathPlanner:
         self.goal_sample_rate = goal_sample_rate
         self.rewire_radius = rewire_radius if rewire_radius is not None else step_size * 2.0
         self.stop_at_first_solution = stop_at_first_solution
-        # (iteration, path length [m], path) every time a shorter path to the goal is found
+        # (number of iterations done, path length [m], path) every time a shorter path to the goal is found
         self.path_history = []
-        # (iteration, tree edges, number of paths found) for each frame of the animation
+        # (number of iterations done, tree edges, number of paths found) for each frame of the animation
         self.tree_history = []
         self.start_idx = self._world_to_grid(self.start)
         self.goal_idx = self._world_to_grid(self.goal)
@@ -235,12 +235,14 @@ class RrtStarPathPlanner:
         RRT* algorithm to find a path from start to goal and to shorten it.
 
         The goal is not a node of the tree during the search. Instead, goal_parents keeps every node
-        that can be connected to the goal, and the shortest path goes through the best one of them.
+        (including the start) that can be connected to the goal, and the shortest path goes through
+        the best one of them.
         """
         nodes = [self.start]  # Initialize tree with start node
         parent = {0: None}  # Parent relationship in the tree
         cost = {0: 0.0}  # Cost from start to each node
-        goal_parents = []  # Indices of the nodes that can be connected to the goal
+        # Indices of the nodes that can be connected to the goal. The start is one of them if it is close enough.
+        goal_parents = [0] if self._can_connect_to_goal(self.start) else []
         num_iterations = self.max_iterations
         print(f"Start: {self.start}, Goal: {self.goal}")
 
@@ -324,12 +326,8 @@ class RrtStarPathPlanner:
                         # Update costs of all descendants (propagate cost change)
                         self._update_descendant_costs(nodes, parent, cost, nearby_idx)
 
-            # Check if the new node can be connected to the goal. A node on the goal itself is skipped,
-            # because the path would contain the goal twice.
-            distance_to_goal = np.linalg.norm(np.array(new_node) - np.array(self.goal))
-            if 1e-6 < distance_to_goal < self.step_size * 2:
-                if self.line_collision_check(new_node, self.goal):
-                    goal_parents.append(node_idx)
+            if self._can_connect_to_goal(new_node):
+                goal_parents.append(node_idx)
 
             if not goal_parents:
                 continue
@@ -339,16 +337,16 @@ class RrtStarPathPlanner:
             shortest = np.argmin(path_lengths)
             if not self.path_history or path_lengths[shortest] < self.path_history[-1][1]:
                 path = self._reconstruct_rrt_path(nodes, parent, goal_parents[shortest]) + [self.goal]
-                self.path_history.append((iteration, path_lengths[shortest], path))
+                self.path_history.append((iteration + 1, path_lengths[shortest], path))
 
             if self.stop_at_first_solution:
                 num_iterations = iteration + 1
                 break
 
         if self.path_history:
-            first_iteration, first_length, _ = self.path_history[0]
+            first_num_iterations, first_length, _ = self.path_history[0]
             _, final_length, self.path = self.path_history[-1]
-            print(f"First path found at iteration {first_iteration}: {first_length:.2f} m")
+            print(f"First path after {first_num_iterations} iterations: {first_length:.2f} m")
             print(f"Shortest path after {num_iterations} iterations: {final_length:.2f} m")
             self.explored_nodes.append(self.goal)
             self.tree_edges.append((self.path[-2], self.goal))
@@ -366,6 +364,20 @@ class RrtStarPathPlanner:
             self.path = self._reconstruct_rrt_path(nodes, parent, closest_idx)
             sparse_path = self.make_sparse_path(self.path)
             self.save_path(sparse_path, self.path_filename)
+
+    def _can_connect_to_goal(self, node: tuple[float, float]) -> bool:
+        """
+        Check if a node is close enough to the goal and the segment between them is collision-free.
+        A node on the goal itself is rejected, because the path would contain the goal twice.
+        Args:
+            node: (x, y) tuple of the node in world coordinates, in meters.
+        Returns:
+            True if the path can go from the node straight to the goal, False otherwise.
+        """
+        distance_to_goal = np.linalg.norm(np.array(node) - np.array(self.goal))
+        if not 1e-6 < distance_to_goal < self.step_size * 2:
+            return False
+        return self.line_collision_check(node, self.goal)
 
     def _record_tree(self, iteration: int) -> None:
         """
