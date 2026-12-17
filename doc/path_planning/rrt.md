@@ -48,6 +48,8 @@ $$
 \frac{\mathbf{p}_\mathrm{rand} - \mathbf{p}_\mathrm{nearest}}{\lVert \mathbf{p}_\mathrm{rand} - \mathbf{p}_\mathrm{nearest} \rVert} \tag{2}
 $$
 
+If $\mathbf{p}_\mathrm{rand}$ is the same point as $\mathbf{p}_\mathrm{nearest}$, there is no direction to go in, and the iteration is skipped.
+
 4. **Check and connect.** If the segment from $\mathbf{p}_\mathrm{nearest}$ to $\mathbf{p}_\mathrm{new}$ is free, $\mathbf{p}_\mathrm{new}$ joins the tree with $\mathbf{p}_\mathrm{nearest}$ as its parent. Otherwise the sample is thrown away.
 
 The cost of the new node follows from its parent:
@@ -61,16 +63,14 @@ RRT never uses this number. It is written here because RRT* does.
 ```{figure} figures/rrt_star_one_step.svg
 :alt: Three copies of the same small tree. On the left, RRT adds a new node one step from the nearest node toward a random point. In the middle, RRT* connects the same new node to a different node inside a dashed circle, one with a shorter path from the start. On the right, a node above the new one drops its old edge and is connected to the new node, and its cost and the cost of the node behind it go down.
 
-The same new node in RRT and RRT*. The numbers are the costs $g$ in m, with $d_\mathrm{step} = 1$ m and $r_\mathrm{near} = 2$ m. Blue edges are added in the step, the dotted red edge is removed. RRT connects $\mathbf{p}_\mathrm{new}$ to the nearest node, at a cost of 3.83. RRT* finds a neighbor that gives 3.37, and then reconnects a node that becomes cheaper through $\mathbf{p}_\mathrm{new}$. The node behind it gets cheaper too, without changing its parent.
+The same new node in RRT and RRT*. Before this step, both have the same tree, with edges as RRT makes them. The numbers are the costs $g$ in m, with $d_\mathrm{step} = 1$ m and $r_\mathrm{near} = 2$ m. Blue edges are added in the step, the dotted red edge is removed. RRT connects $\mathbf{p}_\mathrm{new}$ to the nearest node, at a cost of 3.83. RRT* finds a neighbor that gives 3.37, and then reconnects a node that becomes cheaper through $\mathbf{p}_\mathrm{new}$. The node behind it gets cheaper too, without changing its parent.
 ```
 
 ### Why the tree spreads out
 
-Step 2 is what makes the tree explore. Think of the part of the map that is closer to one node than to all the others, its Voronoi region. The node is extended when a sample falls into that part, so the larger the part, the more often the node is chosen. A node in the middle of the tree is surrounded by other nodes and owns a small part. A node at the edge of the tree owns all the empty space in front of it. So most steps grow the tree into places it hasn't visited, which is why LaValle called it *rapidly exploring* [1].
+Step 2 is what makes the tree explore. Think of the part of the map that is closer to one node than to all the others, its Voronoi region. The node is extended when a sample falls into that part, so the larger the part, the more often the node is chosen. A node in the middle of the tree is surrounded by other nodes and owns a small part. A node at the edge of the tree owns all the empty space in front of it. So most steps grow the tree into places it hasn't visited. LaValle explains the rapid exploration this way [1].
 
-Choosing a random node and a random direction instead would do the opposite: most nodes are in the middle, so the tree would keep growing where it already is [1].
-
-A tree that spreads everywhere doesn't hurry to the goal. A common addition is the **goal bias**: with a small probability, 0.05 in the code, the sample is the goal itself instead of a random point. These steps pull the tree toward the goal. Too many of them would waste the search: with a wall in the way, they run into the wall again and again, and the tree grows less elsewhere.
+A tree that spreads everywhere doesn't hurry to the goal. A common addition is the **goal bias** [4]: with a small probability, 0.05 in the code, the sample is the goal itself instead of a random point. These steps pull the tree toward the goal. Too many of them would waste the search: with a wall in the way, they run into the wall again and again, and the tree grows less elsewhere.
 
 ### RRT*, part 1: choose the parent
 
@@ -102,11 +102,11 @@ $$
 C = \min_{\mathbf{p}} \left[\, g(\mathbf{p}) + c(\mathbf{p}, \mathbf{p}_\mathrm{goal}) \,\right] \tag{6}
 $$
 
-over all nodes that can be joined to the goal. RRT has no reason to go on after the first one, since its edges never change, so it stops there. For RRT* the first path is only the beginning. Every further sample can lower some $g(\mathbf{p})$ in (6) or add a better last node, so $C$ goes down or stays the same.
+over all nodes that can be joined to the goal. Going on after the first path rarely helps RRT, since its edges never change, so it stops there. For RRT* the first path is only the beginning. Every further sample can lower some $g(\mathbf{p})$ in (6) or add a better last node, so $C$ goes down or stays the same.
 
 ## RRT vs RRT*
 
-With the same random samples, the two algorithms place the same nodes: (2) depends on where the nodes are, not on how they are connected. Only the edges differ. So both reach the goal at the same iteration, and everything that RRT* gains comes from the two parts above.
+Every run has a **seed**, a number that fixes the sequence of random points. With the same seed, the two algorithms place the same nodes: (2) depends on where the nodes are, not on how they are connected. Only the edges differ. So both reach the goal at the same iteration, and everything that RRT* gains comes from the two parts above.
 
 ```{figure} figures/rrt_vs_rrt_star.svg
 :alt: Two maps with a wall that has a gap near its top, and a plot below. On the left, the tree of RRT has crooked branches and its path makes a large detour to the gap. On the right, the branches of RRT* fan out from the start almost straight, and its path to the gap is more direct. In the plot, the length of the RRT* path goes down in steps for five seeds and stays above the dashed line of the shortest path, while each square of RRT lies above the beginning of its curve.
@@ -166,12 +166,12 @@ Input: the map, the start, the goal, d_step, r_near, the number of iterations
 The last limit can be measured. In the figure below, only the width of the gap changes:
 
 ```{figure} figures/rrt_narrow_gap.svg
-:alt: A plot of the iterations that RRT needs to reach the goal for gaps of 2, 1, 0.5 and 0.25 m, with one dot per run. The median rises from 143 to 179 to 229 iterations, and for the gap of 0.25 m it is above the limit of 500. Crosses above the limit mark the runs that did not reach the goal: none for the two wide gaps, 3 of 21 for 0.5 m and 11 of 21 for 0.25 m.
+:alt: A plot of the iterations that RRT needs to reach the goal for gaps of 2, 1, 0.5 and 0.25 m, with one dot per run. Crosses above the limit of 500 mark the runs that did not reach the goal: none for the two wide gaps, 3 of 21 for 0.5 m and about half, 11 of 21, for 0.25 m. The median rises from 143 to 179 to 229 iterations for the three wider gaps, and the gap of 0.25 m has no median line.
 
-Iterations until RRT reaches the goal, on the map of the previous figure with cells of 0.125 m and the middle of the gap at $y = 7.5$ m, for seeds 0 to 20, $d_\mathrm{step} = 0.5$ m and at most 500 iterations. A run that didn't reach the goal (red cross) is counted in the median as longer than all the runs that did.
+Iterations until RRT reaches the goal, on the map of the previous figure with cells of 0.125 m and the middle of the gap at $y = 7.5$ m, for seeds 0 to 20, $d_\mathrm{step} = 0.5$ m and at most 500 iterations. A run that didn't reach the goal (red cross) is counted in the median as longer than all the runs that did. The gap of 0.25 m has no median line: about half of its runs didn't arrive, so other seeds could put the median on either side of the limit.
 ```
 
-With a gap of 2 m, the median is 143 iterations, and with 1 m it is 179. With 0.5 m the median is 229 and 3 of the 21 runs don't arrive within 500 iterations. With 0.25 m, 11 of the 21 don't, so the median is above 500. The spread matters as much as the median: with a gap of 0.25 m one run arrives after 127 iterations. On a real map, the width that counts is what is left of the gap after the obstacles are grown by the clearance.
+With a gap of 2 m, the median is 143 iterations, and with 1 m it is 179. With 0.5 m the median is 229 and 3 of the 21 runs don't arrive within 500 iterations. With 0.25 m, about half of the runs don't arrive (11 of 21). The spread matters as much as the median: with a gap of 0.25 m one run arrives after 127 iterations. On a real map, the width that counts is what is left of the gap after the obstacles are grown by the clearance.
 
 **When does RRT\* reach the shortest path?**
 
@@ -181,9 +181,9 @@ $$
 r_\mathrm{near} = \min\left( \gamma \sqrt{\frac{\log m}{m}},\ d_\mathrm{step} \right) \tag{7}
 $$
 
-where $\gamma$ is a constant, in m, that has to be large enough for the free area of the map. A later paper found a gap in this proof, and gave a new one for a radius that shrinks more slowly, with the exponent $1/3$ instead of $1/2$ in the plane [3].
+where $\gamma$ is a constant, in meters, that has to be large enough for the free area of the map. A later paper found a gap in this proof, and gave a new one for a radius that shrinks more slowly, with the exponent $1/3$ instead of $1/2$ in the plane [3].
 
-The planner of the repository uses a **fixed** radius, $r_\mathrm{near} = 2\,d_\mathrm{step}$ by default. These proofs are for the shrinking radius, so they don't tell us whether this code reaches the shortest path, and this book doesn't claim it. What the code does is measured in [RRT vs RRT*](#rrt-vs-rrt): the path gets shorter with more iterations, and after 600 of them it is still longer than the shortest one. A fixed radius also has a price: in a denser tree more nodes are inside it, so each iteration has more segments to check. The radius (7) shrinks to keep that number low.
+The planner of the repository uses a **fixed** radius, $r_\mathrm{near} = 2\,d_\mathrm{step}$ by default, while (7) is never larger than $d_\mathrm{step}$. These proofs are for the shrinking radius, so they don't tell us whether this code reaches the shortest path, and this book doesn't claim it. What the code does is measured in [RRT vs RRT*](#rrt-vs-rrt): the path gets shorter with more iterations, and after 600 of them it is still longer than the shortest one. A fixed radius also has a price: in a denser tree more nodes are inside it, so each iteration has more segments to check. The radius (7) shrinks to keep that number low.
 
 **What the code of the repository does**
 
@@ -195,7 +195,7 @@ The planner of the repository uses a **fixed** radius, $r_\mathrm{near} = 2\,d_\
 | Goal bias | `goal_sample_rate`, 0.05 by default | The same |
 
 - **A path that doesn't reach the goal.** When no path is found, both planners print a message and return the path to the node closest to the goal. Check that the last point is the goal before you use the path.
-- **Samples in obstacles.** The random points are drawn from the whole map, also inside obstacles. The paper draws them from the free space only. A point inside an obstacle can still be used: the step toward it is short and may end before the obstacle.
+- **Samples in obstacles.** The random points are drawn from the whole map, also inside obstacles, as in LaValle's paper [1]. Karaman and Frazzoli [2] draw them from the free space only. A point inside an obstacle can still be used: the step toward it is short and may end before the obstacle.
 - **The map is a grid.** The nodes can be anywhere, but the collision check looks up every cell that a segment touches in the occupancy grid of [Chapter 7](../mapping/index.md).
 - **The path is thinned out.** The planner saves at most 20 points of the path, and the simulation draws a cubic spline ([4.1](../path_tracking/cubic_spline.md)) through them. Neither is checked for collisions again. The clearance of 1.5 m in the simulation is the margin for it.
 - **Different step sizes.** The simulation of RRT runs with $d_\mathrm{step} = 0.5$ m and the one of RRT* with 1 m. Don't compare their path lengths to judge the algorithms. The figure above uses the same step for both.
@@ -206,15 +206,15 @@ The planner of the repository uses a **fixed** radius, $r_\mathrm{near} = 2\,d_\
 
    <details><summary>Answer</summary>
 
-   The tree would stay crowded around the start. Most nodes are in the part of the map the tree already covers, so a randomly chosen node is usually there. Choosing the node nearest to a random point favors the nodes with a lot of empty space in front of them, because more random points fall into that space. These are the nodes at the edge of the tree.
+   The tree would stay crowded around the start, as LaValle saw in his simulations [1]. Most nodes are in the part of the map the tree already covers, so a randomly chosen node is usually there, and its new branch ends among the others instead of in the empty space.
 
    </details>
 
-2. RRT and RRT* run with the same random samples. Why do they reach the goal at the same iteration, and why is the first path of RRT* usually shorter?
+2. Suppose RRT* chose the parent of each new node with (4), but never rewired. With the same seed, would it reach the goal at another iteration? Could its path still get shorter after the first one?
 
    <details><summary>Answer</summary>
 
-   Where a new node goes depends only on the sample and on the positions of the nodes, see (2). Both algorithms therefore have the same nodes, and the same node is the first one that can be joined to the goal. The edges are different: RRT* has chosen parents with (4) and rewired neighbors with (5) since the first iteration, so the branch that arrives at the goal has fewer detours.
+   It would reach the goal at the same iteration, because rewiring changes edges and (2) doesn't use them. The path could still get shorter, but only when a new node is a better last node in (6). A node already in the tree would keep its parent, so its cost $g$ would never go down. With rewiring, a sample near any part of the path can shorten it.
 
    </details>
 

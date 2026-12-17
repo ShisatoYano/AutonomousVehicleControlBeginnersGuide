@@ -76,9 +76,9 @@ with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.Stri
             counts.append(planner.num_iterations if planner.path[-1] == GOAL else np.inf)
         ITERATIONS[width] = np.array(counts)
 
-# A run that didn't reach the goal counts as longer than all the others, so the median is infinity,
-# which means above MAX_ITERATIONS, when more than half of the runs didn't reach it
-MEDIANS = {width: np.median(counts) for width, counts in ITERATIONS.items()}
+# A run that didn't reach the goal counts as longer than all the others. When only about half of the runs
+# reached it, the median depends on the choice of the seeds, so it is left out
+MEDIANS = {width: np.median(counts) for width, counts in ITERATIONS.items() if np.isfinite(counts).mean() > 0.75}
 
 FAILED_Y = MAX_ITERATIONS + 45  # height of the runs that didn't reach the goal
 fig, ax = plt.subplots(figsize=(7.4, 4.6))
@@ -90,11 +90,9 @@ for position, width in enumerate(GAP_WIDTHS_M):
             label="one run" if position == 0 else None)
     ax.plot(position + spread[~reached], np.full((~reached).sum(), FAILED_Y), "x", color=style.ERROR, markersize=6,
             label=f"not reached in {MAX_ITERATIONS} iterations" if position == len(GAP_WIDTHS_M) - 1 else None)
-    if np.isfinite(MEDIANS[width]):
+    if width in MEDIANS:
         ax.plot([position - 0.32, position + 0.32], [MEDIANS[width]] * 2, color=style.OBSTACLE, linewidth=2.4,
                 label="median of all runs" if position == 0 else None)
-    else:
-        ax.annotate(f"median above {MAX_ITERATIONS}", (position, 350), ha="center", va="center", fontsize=10)
     ax.annotate(f"{reached.sum()}/{len(SEEDS)}", (position, FAILED_Y + 55), ha="center", va="center", fontsize=11)
 ax.annotate("reached:", (-0.45, FAILED_Y + 55), ha="right", va="center", fontsize=11, annotation_clip=False)
 ax.axhline(MAX_ITERATIONS, color=style.COURSE, linestyle="--", linewidth=1.2)
@@ -110,5 +108,5 @@ fig.tight_layout()
 if __name__ == "__main__":
     for width, counts in ITERATIONS.items():
         reached = counts[np.isfinite(counts)]
-        print(f"gap {width} m: reached {len(reached)}/{len(SEEDS)}, median of all runs {MEDIANS[width]:.1f}, "
+        print(f"gap {width} m: reached {len(reached)}/{len(SEEDS)}, median of all runs {MEDIANS.get(width, 'left out')}, "
               f"shortest {reached.min():.0f}, longest that reached {reached.max():.0f}")

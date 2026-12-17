@@ -118,7 +118,7 @@ With these symbols, the EKF prediction is $\bar{P}_t = F P_{t-1} F^\top + G Q G^
 | $\mathbf{p}_\mathrm{goal}$ | Position of the goal | m |
 | $d_\mathrm{step}$ | Step size of RRT and RRT*: longest distance from $\mathbf{p}_\mathrm{nearest}$ to $\mathbf{p}_\mathrm{new}$ | m |
 | $r_\mathrm{near}$ | Radius around $\mathbf{p}_\mathrm{new}$ in which RRT* looks for a parent and rewires | m |
-| $m$, $\gamma$ | Number of nodes in the tree, and the constant of the shrinking radius of RRT* | -, m |
+| $m$, $\gamma$ | Number of nodes in the tree (a count, not the unit), and the constant of the shrinking radius of RRT* | -, meters |
 
 In [8.4](path_planning/rrt.md) a node is a point $\mathbf{p}$ instead of a cell $n$, and the costs $c(\mathbf{p}, \mathbf{p}')$, $g(\mathbf{p})$ and $C$ are in m.
 
