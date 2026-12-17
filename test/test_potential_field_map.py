@@ -61,3 +61,15 @@ def test_repulsive_potential_additive_with_multiple_obstacles():
     u_two = pf.calculate_repulsive_potential(1.0, 0.0, obs_two)
 
     assert np.isclose(u_two, 2.0 * u_one)
+
+
+def test_repulsive_potential_value_at_known_distance():
+    pf = PotentialFieldMap(eta=8.0, rho=4.0)
+    obstacles = [(0.0, 0.0)]
+
+    # 0.5 * eta * (1/d - 1/rho)**2 with eta = 8 and rho = 4:
+    # at d = 1, 0.5 * 8 * (1/1 - 1/4)**2 = 4 * 0.75**2 = 2.25
+    # at d = 2, 0.5 * 8 * (1/2 - 1/4)**2 = 4 * 0.25**2 = 0.25
+    # approx, because the code adds a tiny number to d to avoid dividing by 0
+    assert pf.calculate_repulsive_potential(1.0, 0.0, obstacles) == pytest.approx(2.25)
+    assert pf.calculate_repulsive_potential(2.0, 0.0, obstacles) == pytest.approx(0.25)
