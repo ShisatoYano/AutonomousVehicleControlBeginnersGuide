@@ -8,4 +8,4 @@ All five have the same weight. Being easy to understand as learning material com
 4. **Design and purpose**: responsibilities, duplicates, names and interfaces follow `doc/ARCHITECTURE.md`, and nothing is unused
 5. **Connections**: a section uses the symbols and ideas of earlier sections with the same meaning, what it needs is explained before it, and the links and introductions lead from one section to the next
 
-Not a finding: a simplification that the text or a docstring states, a matter of taste, or a problem that only a future change would cause.
+Not a finding: a simplification that the text or a docstring states, a matter of taste, a problem that only a future change would cause, or a difference or gap that `doc/ARCHITECTURE.md` (a proposal that lists its own differences from the current code), a roadmap issue or a "planned" note already states.
