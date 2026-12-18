@@ -4,28 +4,19 @@ robust_least_squares_detector.py
 Author: Shreyansh Shethia
 """
 
-from asyncio.log import logger
 import sys
-import copy
-import itertools
 import numpy as np
-from collections import deque
 from functools import partial
 from pathlib import Path
-from math import pi, sin, cos
+from math import sin, cos
 from scipy.optimize import least_squares
-from math import sin, cos, atan2
 import matplotlib.pyplot as plt
 abs_dir_path = str(Path(__file__).absolute().parent)
 sys.path.append(abs_dir_path + "/../../search/kd_tree")
 
 from l_shape_fitting_detector import LShapeFittingDetector
-from kd_tree import KdTree
 from rectangle import Rectangle
-import numpy as np
 import numpy.typing as npt
-from scipy.optimize import least_squares
-from math import sin, cos, atan2
 from scipy.spatial.distance import pdist, squareform
 
 class FittingDataTracker:
