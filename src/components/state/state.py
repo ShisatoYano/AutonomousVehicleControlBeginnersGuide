@@ -20,6 +20,7 @@ class State:
         y_m: Vehicle's position, y[m]
         yaw_rad: Vehicle's yaw angle[rad]
         speed_mps: Vehicle's speed[m/s]
+        color: Matplotlib color of the drawn trajectory
         """
 
         self.STOP_SPEED_MPS = 0.5 / 3.6 # 0.5[km/h]
