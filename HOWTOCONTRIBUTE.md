@@ -146,7 +146,7 @@ If your sample program and test were ready, let's create a pull request and subm
 
 * The overview of your PR.  
 * How did you confirm that your program works well.  
-* Images or GIFs that show the result, so the reviewer can see it without running the code. They are needed for any new or changed code under `src/`: the demo GIF of a new simulation or algorithm, and for a change to existing code (a bug fix, an improvement or a refactoring), the last frame of one or two simulations that use it, before and after your change. If your change shouldn't change what the simulations do (for example a refactoring), the images show that the frames before and after look the same. Drag and drop them into the description.  
+* Images or GIFs that show the result, so the reviewer can see it without running the code. They are needed for any new or changed code under `src/`: the demo GIF of a new simulation or algorithm, and for a change to existing code (a bug fix, an improvement or a refactoring), the last frame of one or two simulations that use it, before and after your change. If your change shouldn't change what the simulations do (for example a refactoring), the images should show that the frames before and after look the same. Drag and drop them into the description.  
 * If your change touches code that the [book](https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/) describes, the updated book pages in the same PR.  
 
 If your PR does one part of an issue labeled `multiple PRs` (for example one section of a book chapter, or one category of simulations), write "Part of #123" in the description instead of "Closes #123", so the issue stays open for the other parts.  
