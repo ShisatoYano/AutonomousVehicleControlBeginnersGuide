@@ -41,6 +41,42 @@ from save_gif import is_save_gif_enabled
 
 @dataclass(frozen=True)
 class GAConfig:
+    """
+    Parameters of the genetic algorithm.
+    A chromosome is the flattened (x, y) world coordinates of the intermediate
+    control points of one candidate path; start and goal are not part of it.
+    Attributes:
+        num_control_points: Number of intermediate control points per path [-].
+            The chromosome has twice as many genes. Must be at least 1.
+        population_size: Number of chromosomes in each generation [-]. The
+            first one is the BFS seed route, the next half are that route
+            with noise, the rest are routes shifted sideways along the
+            corridor. Must be larger than elite_count.
+        generations: Number of generations the search runs for [-]. One more
+            evaluation of the final population follows, and the animation
+            has one frame per generation.
+        tournament_size: Number of chromosomes drawn at random for each
+            tournament selection [-]; the one with the lowest cost becomes
+            a parent (_tournament_select()).
+        elite_count: Number of best chromosomes copied unchanged into the
+            next generation [-] (_next_generation()).
+        crossover_rate: Probability that two selected parents are blended
+            [-]; otherwise they are copied as they are (_crossover()). The
+            blend is arithmetic with a weight drawn from [-0.15, 1.15] per
+            gene.
+        mutation_rate: Probability, per gene, of adding Gaussian noise [-]
+            (_mutate()). Independently of it, one control point is replaced
+            by a uniform random point in the map with probability 0.04.
+        mutation_sigma: Standard deviation of that Gaussian noise [m], the
+            same for x and y.
+        samples_per_segment: Number of points the Catmull-Rom spline is
+            sampled at between two consecutive control points [-]
+            (catmull_rom_spline()). More samples give a finer collision and
+            curvature check and a longer evaluation.
+        seed: Seed of the numpy random generator [-]. The same seed gives the
+            same path on the same map.
+    """
+
     num_control_points: int = 7
     population_size: int = 60
     generations: int = 90
@@ -143,6 +179,45 @@ class GeneticAlgorithmPathPlanner:
         generations=90,
         seed=42,
     ):
+        """
+        Initialize the GA planner, then run the search, save the path and
+        visualize the search.
+        Args:
+            start: (x, y) tuple for the start position in world coordinates [m].
+            goal: (x, y) tuple for the goal position in world coordinates [m].
+            map_file: Path to the occupancy grid file. ".npy", ".json" and
+                ".png" (binarized at 0.5) are accepted. In the grid, 0 is a
+                free cell and a non-zero value is an obstacle.
+            x_lim: MinMax of the grid's x range in world coordinates [m]. The
+                cell size is derived from it, so this is required even though
+                it defaults to None: resolution = (x_max - x_min) / columns.
+            y_lim: MinMax of the grid's y range in world coordinates [m], also
+                required. Cells are assumed square, so the same resolution is
+                reused on y.
+            path_filename: Path of the json file the sparse path (at most 20
+                points) is written to. When it is None the path is not saved.
+            gif_name: Path of the gif file the search animation is saved to.
+                When it is None there is no visualization at all. With a path
+                the animation is shown with plt.show(), and written to that
+                path only when --save-gif is on the command line
+                (common/save_gif.py).
+            config: GAConfig with every parameter of the genetic algorithm.
+                When it is given, num_control_points, population_size,
+                generations and seed below are ignored: the values in config
+                are used instead.
+            num_control_points: Number of intermediate control points per
+                path [-], used to build a GAConfig when config is None. See
+                GAConfig.num_control_points.
+            population_size: Number of chromosomes per generation [-], used
+                when config is None. See GAConfig.population_size.
+            generations: Number of generations [-], used when config is None.
+                See GAConfig.generations.
+            seed: Seed of the random generator [-], used when config is None.
+                See GAConfig.seed.
+        The other GAConfig fields (tournament_size, elite_count,
+        crossover_rate, mutation_rate, mutation_sigma, samples_per_segment)
+        keep their defaults unless a config is given.
+        """
         self.start = np.array(start, dtype=float)
         self.goal = np.array(goal, dtype=float)
         self.config = config or GAConfig(
