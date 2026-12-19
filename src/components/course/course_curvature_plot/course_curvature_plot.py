@@ -4,12 +4,31 @@ course_curvature_plot.py
 Author: Pham Tran Gia Hung
 """
 
+from typing import Protocol, Sequence
+
 import matplotlib.pyplot as plt
 import numpy as np
 import numpy.typing as npt
+from matplotlib.figure import Figure
 
 
-def distance_along(x_array: list[float], y_array: list[float]) -> npt.NDArray[np.float64]:
+class Course(Protocol):
+    """
+    What plot_course_and_curvature reads from a course
+    """
+
+    # read-only, so a course holding lists or arrays fits
+    @property
+    def x_array(self) -> Sequence[float]: ...
+
+    @property
+    def y_array(self) -> Sequence[float]: ...
+
+    @property
+    def curvature_array(self) -> Sequence[float]: ...
+
+
+def distance_along(x_array: Sequence[float], y_array: Sequence[float]) -> npt.NDArray[np.float64]:
     """
     Function to get distance[m] along a course from its points
     x_array, y_array: Points of course
@@ -20,7 +39,8 @@ def distance_along(x_array: list[float], y_array: list[float]) -> npt.NDArray[np
     return np.concatenate(([0.0], np.cumsum(steps)))
 
 
-def plot_course_and_curvature(course, title: str, joint_s_array: list[float] | None = None):
+def plot_course_and_curvature(course: Course, title: str,
+                              joint_s_array: Sequence[float] | None = None) -> Figure:
     """
     Function to plot a course and its curvature against distance, one above the other.
     Every course with x_array, y_array and curvature_array can use it.
