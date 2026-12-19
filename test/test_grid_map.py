@@ -31,3 +31,23 @@ def test_vector_index_on_far_edge_is_none():
     # x = 5.0 is the right edge, one grid past the last column
     assert grid_map.calculate_vector_index_from_position(5.0, 0.0) is None
     assert grid_map.calculate_vector_index_from_position(0.0, 5.0) is None
+
+
+def test_decimal_dimensions_keep_last_row_and_column():
+    # 0.3 / 0.1 is slightly below 3 in floating point, but the map
+    # still has three whole cells in each direction.
+    decimal_map = GridMap(width_m=0.3, height_m=0.3, resolution_m=0.1)
+    assert decimal_map.width_grids_num == 3
+    assert decimal_map.height_grids_num == 3
+    assert decimal_map.calculate_vector_index_from_position(0.1, 0.1) == 8
+
+
+def test_partial_cell_is_still_left_out():
+    partial_map = GridMap(width_m=0.29, height_m=0.29, resolution_m=0.1)
+    assert partial_map.width_grids_num == 2
+    assert partial_map.height_grids_num == 2
+
+    # 0.35 m holds three whole 0.1 m cells and part of a fourth
+    partial_map = GridMap(width_m=0.35, height_m=0.35, resolution_m=0.1)
+    assert partial_map.width_grids_num == 3
+    assert partial_map.height_grids_num == 3

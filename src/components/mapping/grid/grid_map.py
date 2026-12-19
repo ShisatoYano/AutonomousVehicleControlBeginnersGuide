@@ -32,8 +32,12 @@ class GridMap:
         self.center_x_m = center_x_m
         self.center_y_m = center_y_m
 
-        self.width_grids_num = int(np.floor(self.width_m / self.resolution_m))
-        self.height_grids_num = int(np.floor(self.height_m / self.resolution_m))
+        # 0.3 / 0.1 is 2.9999999999999996 in floating point, so a plain
+        # floor would drop the last row and column. This epsilon only
+        # bridges that rounding error, a partial cell is still left out.
+        epsilon = 1e-9
+        self.width_grids_num = int(np.floor(self.width_m / self.resolution_m + epsilon))
+        self.height_grids_num = int(np.floor(self.height_m / self.resolution_m + epsilon))
         self.all_grids_num = self.width_grids_num * self.height_grids_num
 
         self.left_bottom_x_m = self.center_x_m - self.width_m / 2.0
