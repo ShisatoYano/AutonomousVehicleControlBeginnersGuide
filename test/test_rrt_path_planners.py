@@ -1,5 +1,5 @@
 """
-Unit test of RrtPathPlanner and RrtStarPathPlanner on a small grid with a wall
+Unit test of RrtPathPlanner, RrtStarPathPlanner and RrtStarBidirectionalPathPlanner on a small grid with a wall
 
 Author: Mohammed Shoaib Choudry
 """
@@ -16,9 +16,11 @@ import pytest
 abs_dir_path = str(Path(__file__).absolute().parent)
 sys.path.append(abs_dir_path + "/../src/components/plan/rrt")
 sys.path.append(abs_dir_path + "/../src/components/plan/rrt_star")
+sys.path.append(abs_dir_path + "/../src/components/plan/rrt_star_bidirectional")
 sys.path.append(abs_dir_path + "/../src/components/visualization")
 from rrt_path_planner import RrtPathPlanner
 from rrt_star_path_planner import RrtStarPathPlanner
+from rrt_star_bidirectional_path_planner import RrtStarBidirectionalPathPlanner
 from min_max import MinMax
 
 # The planners run the search in their constructor, so each test writes the
@@ -179,3 +181,17 @@ def test_rrt_star_does_not_connect_to_the_goal_through_a_wall(tmp_path: Path) ->
     planner = run_planner(RrtStarPathPlanner, grid, tmp_path, start=(7.5, 2.5))
 
     assert GOAL not in planner.path
+
+
+# With these seeds the two trees meet at two different nodes, and before #522
+# the joined path skipped the node of the second tree: it went to that node's
+# parent through a segment that was never checked and that crosses the wall.
+@pytest.mark.parametrize("seed", [1, 8, 10])
+def test_bidirectional_rrt_star_path_uses_only_checked_segments(seed: int, tmp_path: Path) -> None:
+    np.random.seed(seed)
+    planner = run_planner(RrtStarBidirectionalPathPlanner, wall_grid(), tmp_path)
+
+    assert planner.path[0] == START
+    assert planner.path[-1] == GOAL
+    for point1, point2 in zip(planner.path, planner.path[1:]):
+        assert planner.line_collision_check(point1, point2), f"segment {point1} -> {point2} enters an obstacle"
