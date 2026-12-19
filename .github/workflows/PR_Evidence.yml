@@ -296,8 +296,9 @@ jobs:
                     "so add images or GIFs under \"Images\" "
                     "(drag and drop them into the description): the demo GIF of a new simulation or algorithm, "
                     "or for a change to existing code, the last frame of one or two simulations that use it, "
-                    "before and after your change. If your change doesn't change what the simulations do "
-                    "(for example, it only adds a return value), say so in the description and the maintainer "
+                    "before and after your change. If your change shouldn't change what the simulations do, "
+                    "these images show that the frames before and after look the same. If no simulation runs "
+                    "the code you changed, say so in the description and the maintainer "
                     "will add the \"no images needed\" label."
                 )
 
