@@ -127,3 +127,43 @@ def test_stratified_kth_particle_interval_overlaps_kth_stratum():
             stratum_high = (k + 1) / NUM_PARTICLES
             assert interval_low < stratum_high
             assert interval_high >= stratum_low
+
+
+def test_compute_weights_from_gnss_observation():
+    localizer = ParticleFilterLocalizer(
+        num_particles=2, obsrv_x_noise=1.0, obsrv_y_noise=2.0
+    )
+    localizer.particles = np.array([
+        [2.0, 0.0],
+        [0.0, 2.0],
+        [0.0, 0.0],
+        [0.0, 0.0],
+    ])
+    localizer.weights = np.array([0.5, 0.5])
+    obsrv_z = np.array([[0.0], [0.0]])
+
+    localizer._compute_weights(obsrv_z)
+
+    expected_0 = np.exp(-2.0) / (np.exp(-2.0) + np.exp(-0.5))
+    expected_1 = np.exp(-0.5) / (np.exp(-2.0) + np.exp(-0.5))
+    assert localizer.weights == pytest.approx([expected_0, expected_1])
+
+
+def test_estimate_state_averages_yaw_as_direction():
+    localizer = ParticleFilterLocalizer(
+        num_particles=2, obsrv_x_noise=1.0, obsrv_y_noise=2.0
+    )
+    localizer.particles = np.array([
+        [1.0, 3.0],
+        [0.0, 0.0],
+        [3.0, -3.0],
+        [2.0, 4.0],
+    ])
+    localizer.weights = np.array([0.5, 0.5])
+
+    est = localizer._estimate_state()
+
+    assert est[0, 0] == pytest.approx(2.0)
+    assert est[1, 0] == pytest.approx(0.0)
+    assert abs(est[2, 0]) == pytest.approx(np.pi)
+    assert est[3, 0] == pytest.approx(3.0)
