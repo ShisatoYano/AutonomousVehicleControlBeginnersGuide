@@ -421,11 +421,39 @@ class DStarPathPlanner:
     def _in_bounds(self, r, c):
         return 0 <= r < self.rows and 0 <= c < self.cols
 
-    def _world_to_grid(self, world_xy):
+        def _world_to_grid(self, world_xy):
         """Return ``(row, col)`` grid indices for a world ``(x, y)`` point."""
-        x, y = world_xy
-        col = int((x - self.x_range[0]) / self.resolution)
-        row = int((y - self.y_range[0]) / self.resolution)
+        try:
+            x, y = float(world_xy[0]), float(world_xy[1])
+        except (TypeError, ValueError, IndexError) as exc:
+            raise ValueError(
+                f"World coordinates must be a pair of numbers, got {world_xy!r}"
+            ) from exc
+
+        if not (np.isfinite(x) and np.isfinite(y)):
+            raise ValueError(
+                f"World coordinates must be finite, got {world_xy!r}"
+            )
+
+        rel_x = x - self.x_range[0]
+        rel_y = y - self.y_range[0]
+        map_width = self.cols * self.resolution
+        map_height = self.rows * self.resolution
+
+        if not (0.0 <= rel_x < map_width and 0.0 <= rel_y < map_height):
+            raise ValueError(
+                f"World coordinates {world_xy!r} are outside the map bounds: "
+                f"x in [{self.x_range[0]}, {self.x_range[0] + map_width}), "
+                f"y in [{self.y_range[0]}, {self.y_range[0] + map_height})"
+            )
+
+        col = int(np.floor(rel_x / self.resolution))
+        row = int(np.floor(rel_y / self.resolution))
+        if not self._in_bounds(row, col):
+            raise ValueError(
+                f"Grid indices {(row, col)} for world coordinates {world_xy!r} "
+                f"are out of bounds for grid shape {(self.rows, self.cols)}"
+            )
         return (row, col)
 
     def _grid_to_world(self, grid_rc):
