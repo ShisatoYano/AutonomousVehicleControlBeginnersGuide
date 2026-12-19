@@ -50,6 +50,12 @@ KP = 1.0
 KI = 0.29
 KD = 0.02
 LANE_POSITIONS_M = (-21.0, -7.0, 7.0, 21.0)
+# The slope is defined by time (SLOPE_START_S to SLOPE_END_S), so the road is
+# shaded where the vehicles are during that time. At 8 s they are between
+# 50 m (P) and 52 m, and at 16 s between 100 m (P) and 108 m
+# (PID + feedforward), so one range from 50 to 108 m covers every controller.
+SLOPE_DRAW_START_M = 50.0
+SLOPE_DRAW_END_M = 108.0
 X_LIMIT_M = MinMax(-5.0, 215.0)
 Y_LIMIT_M = MinMax(-33.0, 31.0)
 
@@ -245,7 +251,7 @@ class StraightRoad:
 
         for lane_y_m in LANE_POSITIONS_M:
             slope_segment, = axes.plot(
-                [60.0, 145.0],
+                [SLOPE_DRAW_START_M, SLOPE_DRAW_END_M],
                 [lane_y_m, lane_y_m],
                 color="0.9",
                 linewidth=6,
@@ -255,7 +261,7 @@ class StraightRoad:
             elems.append(slope_segment)
             elems.append(line)
         slope_label = axes.text(
-            102.5,
+            (SLOPE_DRAW_START_M + SLOPE_DRAW_END_M) / 2.0,
             -30.0,
             "Uphill resistance (flat drawing)",
             ha="center",
