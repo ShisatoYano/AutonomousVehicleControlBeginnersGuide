@@ -32,8 +32,9 @@ class GridMap:
         self.center_x_m = center_x_m
         self.center_y_m = center_y_m
 
-        self.width_grids_num = int(np.floor(self.width_m / self.resolution_m))
-        self.height_grids_num = int(np.floor(self.height_m / self.resolution_m))
+        # Add a tiny number before flooring because 0.3 / 0.1 is slightly less than 3 in floating point
+        self.width_grids_num = int(np.floor(self.width_m / self.resolution_m + 1e-9))
+        self.height_grids_num = int(np.floor(self.height_m / self.resolution_m + 1e-9))
         self.all_grids_num = self.width_grids_num * self.height_grids_num
 
         self.left_bottom_x_m = self.center_x_m - self.width_m / 2.0
