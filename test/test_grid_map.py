@@ -31,3 +31,16 @@ def test_vector_index_on_far_edge_is_none():
     # x = 5.0 is the right edge, one grid past the last column
     assert grid_map.calculate_vector_index_from_position(5.0, 0.0) is None
     assert grid_map.calculate_vector_index_from_position(0.0, 5.0) is None
+
+
+def test_vector_index_of_top_right_cell_on_fractional_map():
+    small_map = GridMap(width_m=0.3, height_m=0.3, resolution_m=0.1)
+    assert small_map.width_grids_num == 3
+    assert small_map.height_grids_num == 3
+    assert small_map.calculate_vector_index_from_position(0.1, 0.1) == 8
+
+
+def test_grids_that_do_not_fit_are_not_counted():
+    small_map = GridMap(width_m=0.29, height_m=0.29, resolution_m=0.1)
+    assert small_map.width_grids_num == 2
+    assert small_map.height_grids_num == 2
