@@ -416,8 +416,8 @@ class AStarHybridPathPlanner:
             [1.0, 1.0, 1.0],  # Free space (white)
             [0.4, 0.8, 1.0],  # Explored nodes (light blue)
             [0.0, 1.0, 0.0],  # Path (green)
-            [0.5, 0.5, 0.5],  # Clearance space (yellow-orange)
-            [0.0, 0.0, 0.0],  # Obstacles (red)
+            [0.5, 0.5, 0.5],  # Clearance space (gray)
+            [0.0, 0.0, 0.0],  # Obstacles (black)
         ]
 
         # Create a colormap
