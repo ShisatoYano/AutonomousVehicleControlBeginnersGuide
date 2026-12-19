@@ -143,6 +143,23 @@ class GeneticAlgorithmPathPlanner:
         generations=90,
         seed=42,
     ):
+        """Initialize the Genetic Algorithm path planner.
+
+        Args:
+            start: Start position ``(x, y)`` in world coordinates.
+            goal: Goal position ``(x, y)`` in world coordinates.
+            map_file: Path to the occupancy grid map file.
+            x_lim: Optional ``(min_x, max_x)`` plot/search bounds.
+            y_lim: Optional ``(min_y, max_y)`` plot/search bounds.
+            path_filename: Optional output path for saving the planned path.
+            gif_name: Optional output path for saving an animation GIF.
+            config: Optional ``GAConfig`` instance; if omitted, one is created
+                from the keyword parameters below.
+            num_control_points: Number of spline control points (>= 1).
+            population_size: Number of candidate individuals per generation.
+            generations: Number of GA generations to evolve.
+            seed: Random number generator seed.
+        """
         self.start = np.array(start, dtype=float)
         self.goal = np.array(goal, dtype=float)
         self.config = config or GAConfig(
