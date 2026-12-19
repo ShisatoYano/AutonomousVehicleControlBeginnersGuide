@@ -421,7 +421,7 @@ class DStarPathPlanner:
     def _in_bounds(self, r, c):
         return 0 <= r < self.rows and 0 <= c < self.cols
 
-        def _world_to_grid(self, world_xy):
+    def _world_to_grid(self, world_xy):
         """Return ``(row, col)`` grid indices for a world ``(x, y)`` point."""
         try:
             x, y = float(world_xy[0]), float(world_xy[1])
