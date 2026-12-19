@@ -46,3 +46,8 @@ def test_partial_cell_is_still_left_out():
     partial_map = GridMap(width_m=0.29, height_m=0.29, resolution_m=0.1)
     assert partial_map.width_grids_num == 2
     assert partial_map.height_grids_num == 2
+
+    # 0.35 m holds three whole 0.1 m cells and part of a fourth
+    partial_map = GridMap(width_m=0.35, height_m=0.35, resolution_m=0.1)
+    assert partial_map.width_grids_num == 3
+    assert partial_map.height_grids_num == 3
