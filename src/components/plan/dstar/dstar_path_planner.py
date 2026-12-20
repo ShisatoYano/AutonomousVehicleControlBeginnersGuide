@@ -424,8 +424,10 @@ class DStarPathPlanner:
     def _world_to_grid(self, world_xy):
         """Return ``(row, col)`` grid indices for a world ``(x, y)`` point."""
         x, y = world_xy
-        col = int((x - self.x_range[0]) / self.resolution)
-        row = int((y - self.y_range[0]) / self.resolution)
+        col = int(np.floor((x - self.x_range[0]) / self.resolution))
+        row = int(np.floor((y - self.y_range[0]) / self.resolution))
+        if not self._in_bounds(row, col):
+            raise ValueError(f"{world_xy} is outside the map")
         return (row, col)
 
     def _grid_to_world(self, grid_rc):
