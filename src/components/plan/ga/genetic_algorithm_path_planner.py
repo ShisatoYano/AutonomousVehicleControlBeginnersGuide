@@ -47,12 +47,13 @@ class GAConfig:
         num_control_points: Number of intermediate control points per path [-].
             The chromosome has twice as many genes. Must be at least 1.
         population_size: Number of chromosomes in each generation [-]. The
-            first one is the BFS seed route, the next half are that route
-            with noise, the rest are routes shifted sideways along the
-            corridor. Must be larger than elite_count.
+            first one follows the BFS seed route, the others in the first
+            half are that route with noise, and the second half are arcs
+            that bend sideways from the straight line between start and
+            goal, with noise (_initial_population()). Must be larger than
+            elite_count.
         generations: Number of generations the search runs for [-]. One more
-            evaluation of the final population follows, and the animation
-            has one frame per generation.
+            evaluation of the final population follows.
         tournament_size: Number of chromosomes drawn at random for each
             tournament selection [-]; the one with the lowest cost becomes
             a parent (_tournament_select()).
