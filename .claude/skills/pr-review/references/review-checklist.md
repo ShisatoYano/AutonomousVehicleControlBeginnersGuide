@@ -52,11 +52,11 @@ Points to check in a PR to this repository. Add new points here as they come up 
 
 ## Sorting the findings
 
-- Sort each finding as `Before merge` (must be fixed before the PR is merged) or `Minor` (can go to a small issue after the merge)
+- Sort each finding as `Before merge` (must be fixed before the PR is merged) or `Minor` (doesn't block the merge)
 - A mistake in an equation, in the behavior of the algorithm, in a test or in an explanation as learning material is always `Before merge`
 - Examples of `Minor`: naming, the wording of a comment or docstring, cleanup that the main change doesn't depend on
 - When a shown finding could be either, choose `Before merge`
-- When only `Minor` findings are left, the PR can be approved and merged, and the rest goes to an issue labeled `good first issue`
+- When only `Minor` findings are left, the PR can be approved and merged. If one of them is a mistake a learner would notice (for example, a wrong value or unit in a comment or docstring), make it a small issue; otherwise, only mention it in the review
 - A `Before merge` finding needs more than a pointed-out line: either a traced path (from the input or state through the code to the wrong result) or a run that shows it. A finding with only a line becomes a question to the author, since a contributor would otherwise have to disprove a guess
 - These are not `Before merge`, because they make the contributor chase problems the PR does not have:
   - A problem that only appears after some future change
