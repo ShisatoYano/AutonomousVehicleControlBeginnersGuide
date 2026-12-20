@@ -51,6 +51,7 @@ def test_point_on_far_border_of_fractional_map_is_none():
     small_map = GridMap(width_m=0.3, height_m=0.3, resolution_m=0.1)
     assert small_map.calculate_vector_index_from_position(0.15, 0.0) is None
     assert small_map.calculate_vector_index_from_position(0.0, 0.15) is None
+    assert small_map.calculate_vector_index_from_position(-0.15, -0.15) == 0
 
 
 def test_grids_that_do_not_fit_are_not_counted():
