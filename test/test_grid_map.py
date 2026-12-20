@@ -40,6 +40,20 @@ def test_vector_index_of_top_right_cell_on_fractional_map():
     assert small_map.calculate_vector_index_from_position(0.1, 0.1) == 8
 
 
+def test_point_on_cell_border_goes_to_the_cell_it_starts():
+    # 0.3 / 0.1 is 2.9999999999999996 in floating point, so the border at x = 0.3 must still start column 3
+    unit_map = GridMap(width_m=1.0, height_m=1.0, resolution_m=0.1, center_x_m=0.5, center_y_m=0.5)
+    assert unit_map.calculate_vector_index_from_position(0.3, 0.0) == 3
+    assert unit_map.calculate_vector_index_from_position(0.0, 0.3) == 30
+
+
+def test_point_on_far_border_of_fractional_map_is_none():
+    small_map = GridMap(width_m=0.3, height_m=0.3, resolution_m=0.1)
+    assert small_map.calculate_vector_index_from_position(0.15, 0.0) is None
+    assert small_map.calculate_vector_index_from_position(0.0, 0.15) is None
+    assert small_map.calculate_vector_index_from_position(-0.15, -0.15) == 0
+
+
 def test_grids_that_do_not_fit_are_not_counted():
     small_map = GridMap(width_m=0.29, height_m=0.29, resolution_m=0.1)
     assert small_map.width_grids_num == 2
