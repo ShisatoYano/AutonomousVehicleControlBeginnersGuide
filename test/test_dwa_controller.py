@@ -110,6 +110,8 @@ def test_update_from_rest_accelerates_straight_toward_goal():
 
 def test_update_at_goal_brakes_and_clears_best_trajectory():
     dwa = _controller()
+    dwa.update(State(x_m=0.0, y_m=0.0, yaw_rad=0.0, speed_mps=0.0), 0.1)
+    assert dwa.best_trajectory is not None  # a normal update stores a trajectory
 
     dwa.update(State(x_m=9.5, y_m=0.0, yaw_rad=0.0, speed_mps=3.0), 0.1)
 
