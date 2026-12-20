@@ -58,7 +58,8 @@ Small fixes such as a typo don't need an issue. Open a pull request directly, an
 The maintainer promises the following.  
 
 * The first reply to a new pull request within 48 hours.  
-* At least 8 open `good first issue` issues that nobody is assigned to, so that a newcomer can always find one.  
+
+Issues labeled `good first issue` come from work the project needs, such as the book, tests and bugs found in the code, so there are times when none is free to claim.  
 
 ## Releases
 The project is released at the beginning of every month, raising the minor version (v0.1.0, v0.2.0, ...). A pull request merged during a month is included in the next month's release. Only an urgent fix is released in between, raising the patch version (for example v0.1.1).  
