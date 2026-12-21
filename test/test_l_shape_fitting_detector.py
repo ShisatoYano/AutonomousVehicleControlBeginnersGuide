@@ -85,3 +85,27 @@ def test_segmentation_gives_one_neighborhood_per_point_and_keeps_input_order():
     assert point_cloud == original_order
     assert len(clusters) == len(point_cloud)
     assert all(point in cluster for point, cluster in zip(point_cloud, clusters))
+
+
+def test_merge_clusters_joins_clusters_that_share_a_point():
+    clusters = [{0, 1}, {2, 3}, {1, 2}]
+    original = [set(cluster) for cluster in clusters]
+
+    merged = LShapeFittingDetector()._merge_clusters(clusters)
+
+    assert clusters == original
+    assert len(merged) == 1
+    assert merged[0] == {0, 1, 2, 3}
+
+
+def test_merge_clusters_keeps_clusters_that_do_not_share_a_point():
+    clusters = [{0, 1}, {1, 2}, {5, 6}, {7}, {6}]
+
+    merged = LShapeFittingDetector()._merge_clusters(clusters)
+
+    assert len(merged) == 3
+    assert {frozenset(cluster) for cluster in merged} == {
+        frozenset({0, 1, 2}),
+        frozenset({5, 6}),
+        frozenset({7}),
+    }
