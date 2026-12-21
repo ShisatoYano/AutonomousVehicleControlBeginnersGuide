@@ -32,10 +32,6 @@ sys.path.append(abs_dir_path + relative_path + "mapping/grid")
 sys.path.append(abs_dir_path + relative_path + "common")
 
 from save_gif import is_save_gif_enabled
-from state import State
-from obstacle import Obstacle
-from obstacle_list import ObstacleList
-from binary_occupancy_grid import BinaryOccupancyGrid
 from grid_line_cells import cells_on_segment
 from min_max import MinMax
 import json
