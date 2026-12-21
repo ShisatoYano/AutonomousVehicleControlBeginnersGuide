@@ -99,10 +99,11 @@ def test_non_positive_time_does_not_update_integral_or_derivative_history() -> N
     controller.LATERAL_INTEGRAL_GAIN = 1.0
     controller.update(State(y_m=1.0, speed_mps=2.0), 0.5)
 
-    controller.update(State(y_m=3.0, speed_mps=2.0), 0.0)
+    controller.update(State(y_m=0.8, speed_mps=2.0), 0.0)
 
     # Integral remains 0.5 m*s and the derivative is zero for this update.
-    assert controller.get_target_steer_rad() == pytest.approx(-(3.0 + 0.5))
+    # The offsets stay inside MAX_STEER_RAD, so the limit does not mask them.
+    assert controller.get_target_steer_rad() == pytest.approx(-(0.8 + 0.5))
 
 
 def test_course_none_update_does_nothing() -> None:
@@ -129,3 +130,22 @@ def test_pid_and_stanley_steer_in_same_direction() -> None:
     assert stanley.get_target_steer_rad() == pytest.approx(expected_stanley_steer_rad)
     assert pid.get_target_steer_rad() < 0.0
     assert stanley.get_target_steer_rad() < 0.0
+
+
+def test_steering_angle_is_limited_to_max_steer_rad() -> None:
+    controller = PidController(SimpleNamespace(wheel_base_m=WHEEL_BASE_M), StraightCourse())
+    # A lateral error larger than MAX_STEER_RAD asks the law for |delta| > pi/2,
+    # where tan(delta) changes sign and the vehicle would turn away from the course.
+    controller.update(State(y_m=3.0, speed_mps=5.0), 0.1)
+
+    assert controller.get_target_steer_rad() == pytest.approx(-controller.MAX_STEER_RAD)
+    # The yaw rate keeps the sign the steering angle has.
+    assert controller.get_target_yaw_rate_rps() < 0.0
+
+
+def test_steering_angle_limit_does_not_mask_small_errors() -> None:
+    controller = PidController(SimpleNamespace(wheel_base_m=WHEEL_BASE_M), StraightCourse())
+    controller.update(State(y_m=0.5, speed_mps=5.0), 0.1)
+
+    # 0.5 rad is well inside the limit, so the law's own value comes through.
+    assert controller.get_target_steer_rad() == pytest.approx(-0.5)

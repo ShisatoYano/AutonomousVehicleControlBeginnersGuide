@@ -20,7 +20,7 @@ class GridMap:
         Constructor
         width_m: Width size of map[m]
         height_m: Height size of map[m]
-        resolution: Size of each grids[m]
+        resolution_m: Size of each grid cell[m]
         center_x_m: Center x position of map[m]
         center_y_m: Center y position of map[m]
         init_grid: Initial grid object
@@ -32,8 +32,9 @@ class GridMap:
         self.center_x_m = center_x_m
         self.center_y_m = center_y_m
 
-        self.width_grids_num = int(np.floor(self.width_m / self.resolution_m))
-        self.height_grids_num = int(np.floor(self.height_m / self.resolution_m))
+        # Add a tiny number before flooring because 0.3 / 0.1 is slightly less than 3 in floating point
+        self.width_grids_num = int(np.floor(self.width_m / self.resolution_m + 1e-9))
+        self.height_grids_num = int(np.floor(self.height_m / self.resolution_m + 1e-9))
         self.all_grids_num = self.width_grids_num * self.height_grids_num
 
         self.left_bottom_x_m = self.center_x_m - self.width_m / 2.0
@@ -52,7 +53,8 @@ class GridMap:
         Return: index of 2d array, or None if the position is outside the map
         """
         
-        index = int(np.floor((pos - left_bottom_pos) / self.resolution_m))
+        # Add a tiny number before flooring, as in the cell count above: 0.3 / 0.1 is slightly less than 3 in floating point
+        index = int(np.floor((pos - left_bottom_pos) / self.resolution_m + 1e-9))
         if 0 <= index <= max_index: return index
         else: return None
 

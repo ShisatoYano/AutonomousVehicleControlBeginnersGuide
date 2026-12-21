@@ -180,10 +180,20 @@ jobs:
             # Each file costs two API calls
             if len(changed) > 20:
                 return True
+            if not changed:
+                return False
+            # Compare with the commit the PR branched from, as the list of files does: the tip of the base
+            # branch may have newer changes to the same files, which would look like changes of this PR
+            comparison = gh_api(
+                f"repos/{repo}/compare/{pull_request['base']['sha']}...{pull_request['head']['sha']}?per_page=1")
+            try:
+                merge_base = comparison["merge_base_commit"]["sha"]
+            except (TypeError, KeyError):
+                return True
             for f in changed:
                 if f["status"] != "modified":
                     return True
-                before = read_file(f["filename"], pull_request["base"]["sha"])
+                before = read_file(f["filename"], merge_base)
                 after = read_file(f["filename"], pull_request["head"]["sha"])
                 if before is None or after is None:
                     return True
@@ -273,7 +283,11 @@ jobs:
         if os.environ["PR_CREATED_AT"] >= "2026-11-14":
             checked = re.search(r"^##\s*How I checked it works\s*$(.*?)(?=^##\s|\Z)", body, flags=re.M | re.S)
             if not checked or not checked.group(1).strip():
-                errors.append('Fill in "How I checked it works": the tests you ran and what you looked at.')
+                errors.append(
+                    'Add the heading "## How I checked it works", spelled exactly like this '
+                    '(see .github/pull_request_template.md), and write under it the tests you ran '
+                    'and what you looked at. If this is already there under another heading, rename that heading.'
+                )
 
             has_image = re.search(r"!\[[^\]]*\]\(|<img\s|https://github\.com/user-attachments/assets/", body)
             if not has_image and "no images needed" not in labels and changes_code(files):
@@ -282,8 +296,9 @@ jobs:
                     "so add images or GIFs under \"Images\" "
                     "(drag and drop them into the description): the demo GIF of a new simulation or algorithm, "
                     "or for a change to existing code, the last frame of one or two simulations that use it, "
-                    "before and after your change. If your change doesn't change what the simulations do "
-                    "(for example, it only adds a return value), say so in the description and the maintainer "
+                    "before and after your change. If your change shouldn't change what the simulations do, "
+                    "these images should show that the frames before and after look the same. If no simulation runs "
+                    "the code you changed, say so in the description and the maintainer "
                     "will add the \"no images needed\" label."
                 )
 

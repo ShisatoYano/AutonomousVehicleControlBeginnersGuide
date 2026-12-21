@@ -68,6 +68,10 @@ class MPCController:
     """
     do-mpc based MPC path-tracking controller.
     Public interface is identical to MppiController.
+
+    The prediction model (1), the cost (2) and the constraints (3) are those
+    of section 10.3 of the book:
+    https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/optimal_control/mpc.html
     """
 
     def __init__(
@@ -89,6 +93,39 @@ class MPCController:
         ipopt_print_level: int = 0,
         visualize_optimal_traj: bool = True,
     ):
+        """
+        Constructor
+
+        spec: VehicleSpecification object, for the wheel base [m] in (1)
+        course: Course data and logic object
+        color: color of the predicted trajectory drawn on the figure
+        delta_t: time step of the prediction model (1) [s]
+        horizon_step_T: number of steps N in the horizon (the plan looks
+            T * delta_t ahead [s])
+        stage_cost_weight: weights of the errors [x [m], y [m], yaw [rad],
+            speed [m/s]] at each step in the cost (2). Default [50, 50, 1, 20]
+        terminal_cost_weight: weights of the same errors at the end of the
+            horizon in the cost (2). Default stage_cost_weight * [2, 2, 2, 4]:
+            x, y and yaw are weighted 2x their stage weights, and the speed 4x
+        control_cost_weight: weight of the change of the input between steps,
+            Delta u = [Delta steer [rad], Delta accel [m/s2]], in the cost (2),
+            added to smoothness_cost_weight below. Default [1.0, 0.5]
+        smoothness_cost_weight: the other weight of Delta u in the cost (2),
+            added to control_cost_weight. Default [5.0, 2.0]. Both weights are
+            passed to set_rterm() added together, so neither one alone penalises
+            the size of the raw input
+        max_steer_abs: absolute limit of the steering angle [rad] in (3)
+        max_accel_abs: absolute limit of the acceleration [m/s2] in (3)
+        v_min: lower limit of the speed [m/s] in (3). 0.0 means no reverse
+        v_max: upper limit of the speed [m/s] in (3)
+        ipopt_max_iter: iteration budget of the IPOPT solver
+        ipopt_print_level: print level of the IPOPT solver
+        visualize_optimal_traj: True to draw the predicted trajectory
+
+        The equation numbers are those of section 10.3 of the book:
+        https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/optimal_control/mpc.html
+        """
+
         self.WHEEL_BASE_M = spec.wheel_base_m
         self.course       = course
         self._ext_x       = None
@@ -101,11 +138,18 @@ class MPCController:
         self.delta_t      = delta_t
         self.T            = horizon_step_T
 
-        self._sw  = np.asarray(stage_cost_weight    or [50., 50., 1., 20.])
+        # Compare with None rather than using `x or default`, so that a NumPy
+        # array as an argument does not raise "The truth value of an array is
+        # ambiguous".
+        self._sw  = np.asarray([50., 50., 1., 20.] if stage_cost_weight is None
+                               else stage_cost_weight)
         tw_default        = self._sw * np.array([2., 2., 2., 4.]) # speed weight on terminal cost
-        self._tw  = np.asarray(terminal_cost_weight or tw_default)
-        self._cw  = np.asarray(control_cost_weight  or [1.0, 0.5])
-        self._smw = np.asarray(smoothness_cost_weight or [5.0, 2.0])
+        self._tw  = np.asarray(tw_default if terminal_cost_weight is None
+                               else terminal_cost_weight)
+        self._cw  = np.asarray([1.0, 0.5] if control_cost_weight is None
+                               else control_cost_weight)
+        self._smw = np.asarray([5.0, 2.0] if smoothness_cost_weight is None
+                               else smoothness_cost_weight)
 
         self.max_steer = max_steer_abs
         self.max_accel = max_accel_abs
@@ -360,6 +404,12 @@ class MPCController:
         yaw = float(state.get_yaw_rad())
         vel = float(state.get_speed_mps())
         x0  = np.array([[px], [py], [yaw], [vel]])
+
+        # On the first update, start the windowed search at the course point
+        # nearest to the vehicle instead of at index 0, so a vehicle that
+        # starts far along the course does not get a reference behind it.
+        if not self._initialized:
+            self._prev_waypoint_idx = self.course.search_nearest_point_index(state)
 
         self._current_ref = self._get_reference_trajectory(px, py, vel)
 

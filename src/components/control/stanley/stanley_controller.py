@@ -58,13 +58,17 @@ class StanleyController:
         spec: Vehicle specification object, gives the wheelbase L[m] (wheel_base_m)
         course: Course data and logic object
         CONTROL_GAIN is k in (3)[1/s], the gain of the lateral error term.
-        A larger k steers back to the course faster, but the vehicle can
-        start to weave around it (Limits in 4.3).
+        MAX_STEER_RAD is the limit of |delta|[rad], default 1.4. Past +-pi/2
+        tan(delta) changes sign, so an unclipped delta makes the vehicle turn
+        away from the course instead of back to it; 1.4 rad stays clear of that
+        singularity and is not the steering limit of a real car (which is much
+        smaller).
         """
 
         self.SPEED_PROPORTIONAL_GAIN = 1.0
         self.CONTROL_GAIN = 0.5
         self.WHEEL_BASE_M = spec.wheel_base_m
+        self.MAX_STEER_RAD = 1.4
 
         self.course = course
         self.target_course_index = 0
@@ -148,6 +152,8 @@ class StanleyController:
         else:
             error_steer_rad = 0.0
         self.target_steer_rad = -1 * (error_steer_rad + error_yaw_rad)
+        # Keep |delta| inside the limit, where tan(delta) keeps its sign (4).
+        self.target_steer_rad = max(-self.MAX_STEER_RAD, min(self.MAX_STEER_RAD, self.target_steer_rad))
 
         # calculate yaw rate input
         self.target_yaw_rate_rps = curr_spd * tan(self.target_steer_rad) / self.WHEEL_BASE_M

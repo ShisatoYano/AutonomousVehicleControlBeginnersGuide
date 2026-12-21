@@ -31,10 +31,6 @@ sys.path.append(abs_dir_path + relative_path + "common")
 
 
 from save_gif import is_save_gif_enabled
-from state import State
-from obstacle import Obstacle
-from obstacle_list import ObstacleList
-from binary_occupancy_grid import BinaryOccupancyGrid
 from min_max import MinMax
 import json
 
@@ -61,6 +57,8 @@ class AStarHybridPathPlanner:
             y_lim (MinMax): Object providing .min_value() and .max_value() for the Y-axis boundary.
             path_filename (str, optional): The filename used to save the generated path as a JSON.
             gif_name (str, optional): The filename for saving the search animation (if enabled).
+            visualize (bool, optional): Whether to draw the results (default: True). If False, the
+                search animation and the static path plot are skipped; the search still runs.
 
         Attributes:
             resolution (float): The calculated width of a single grid cell in meters.

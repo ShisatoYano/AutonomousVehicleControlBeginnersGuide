@@ -42,7 +42,7 @@ This page defines the symbols and units used in the whole book. Each chapter fol
 | $G = \partial f / \partial \mathbf{u}$ | Jacobian of the motion model with respect to the input |
 | $H = \partial h / \partial \mathbf{x}$ | Jacobian of the observation model |
 | $Q$ | Covariance of the input (process) noise |
-| $R$ | Covariance of the observation noise |
+| $R$ | Covariance of the observation noise. In [Path tracking](#path-tracking) and in section [3.1](vehicle_model/kinematic_bicycle_model.md), $R$ is a turning radius |
 | $\boldsymbol{\varepsilon}_t$, $\sigma_a$, $\sigma_\omega$ | Input noise added to $\mathbf{u}_t$, $\boldsymbol{\varepsilon}_t \sim \mathcal{N}(\mathbf{0}, Q)$ with $Q = \mathrm{diag}(\sigma_a^2, \sigma_\omega^2)$, the standard deviations of the acceleration (m/s²) and the yaw rate (rad/s). Not the sample noise $\boldsymbol{\varepsilon}_{i,k}$ of MPPI, whose standard deviations [10.4](optimal_control/mppi.md) also writes $\sigma_\delta$, $\sigma_a$ |
 | $\boldsymbol{\eta}_t$, $\sigma_x$, $\sigma_y$ | Observation noise of a GNSS position, $\boldsymbol{\eta}_t \sim \mathcal{N}(\mathbf{0}, R)$ with $R = \mathrm{diag}(\sigma_x^2, \sigma_y^2)$, the standard deviations in m |
 | $S$ | Covariance of the innovation $\mathbf{z}_t - h(\bar{\mathbf{x}}_t)$ |
@@ -71,10 +71,17 @@ With these symbols, the EKF prediction is $\bar{P}_t = F P_{t-1} F^\top + G Q G^
 | $\theta_e$ | Heading error: $\theta - \theta_r$, the vehicle's yaw minus the course's yaw at the target point, wrapped into $[-\pi, \pi)$ | rad |
 | $\theta_r$, $v_r$ | Yaw and speed of the reference course at the target point | rad, m/s |
 | $\kappa$ | Curvature of the course | 1/m |
+| $\kappa_n$ | Curvature of the course point nearest to the rear axle, used by adaptive Pure Pursuit to shorten $l_d$ in curves | 1/m |
 | $s$ | Distance along the course; in [4.1](path_tracking/cubic_spline.md) also the spline's chord-length parameter, which is close to it | m |
 | $l_d$ | Look-ahead distance of Pure Pursuit, from the rear axle to the look-ahead point | m |
+| $l_{d,\min}$ | Minimum look-ahead distance of Pure Pursuit, used when the vehicle stands still: $l_d = k\,v + l_{d,\min}$ | m |
+| $l_{d,\max}$ | Maximum look-ahead distance of adaptive Pure Pursuit: the upper limit of $l_d$ | m |
 | $\alpha$ | Angle from the vehicle's heading to the look-ahead point | rad |
+| $x_p, y_p$ | Look-ahead point: the point on the course at the distance $l_d$ from the rear axle, ahead of the vehicle, in the global frame | m |
+| $e_p$ | Lateral offset of the look-ahead point in the vehicle's frame: how far the point is to the left of the heading, $e_p = l_d \sin\alpha$. Not the lateral error $e$ from the course | m |
 | $k$ | Gain of a controller (each chapter states which one) | - |
+| $k_\kappa$ | Curvature gain of adaptive Pure Pursuit: how much the curvature $\kappa_n$ shortens the look-ahead distance in a curve; $k_\kappa = 0$ turns the effect off | m |
+| $R$ | Turning radius: radius of the arc through the rear axle and the look-ahead point, $R = l_d / (2\sin\alpha)$. Not the observation noise covariance $R$ of [Estimation](#estimation) | m |
 
 ## Perception
 
@@ -97,7 +104,7 @@ With these symbols, the EKF prediction is $\bar{P}_t = F P_{t-1} F^\top + G Q G^
 | $\mathbf{u}_k = [\delta_k, a_k]^\top$ | Input of the plan at step $k$ (steering angle and acceleration) | `steer`, `accel` |
 | $J$ | Cost of a plan | - |
 | $W$, $W_N$ | Diagonal weights of the errors at each step and at the end of the horizon. Many books write them as $Q$ and $R$, which this book uses for noise | `stage_cost_weight`, `terminal_cost_weight` |
-| $W_\Delta$ | Diagonal weights of the change of the input between steps | `smoothness_cost_weight` |
+| $W_\Delta$ | Diagonal weights of the change of the input between steps | `control_cost_weight` + `smoothness_cost_weight` |
 | $M$, $i$ | Number of samples of MPPI, and the index of a sample | `number_of_samples_K` |
 | $\boldsymbol{\varepsilon}_{i,k}$, $\Sigma$ | Noise added to a sample, and its covariance | `epsilon`, `Sigma` |
 | $\lambda$ | Temperature of the MPPI weights | `param_lambda` |
@@ -114,6 +121,13 @@ With these symbols, the EKF prediction is $\bar{P}_t = F P_{t-1} F^\top + G Q G^
 | $f(n)$ | Priority of $n$ in the search, $g(n) + w\,h(n)$ | cells |
 | $w$ | Weight of the heuristic in weighted A* | - |
 | $C$, $C^*$ | Cost of the path found, and of a shortest path | cells |
+| $\mathbf{p}_\mathrm{rand}$, $\mathbf{p}_\mathrm{nearest}$, $\mathbf{p}_\mathrm{new}$ | Sampled point, the node of the tree nearest to it, and the new node | m |
+| $\mathbf{p}_\mathrm{goal}$ | Position of the goal | m |
+| $d_\mathrm{step}$ | Step size of RRT and RRT*: longest distance from $\mathbf{p}_\mathrm{nearest}$ to $\mathbf{p}_\mathrm{new}$ | m |
+| $r_\mathrm{near}$ | Radius around $\mathbf{p}_\mathrm{new}$ in which RRT* looks for a parent and rewires | m |
+| $m$, $\gamma$ | Number of nodes in the tree (a count, not the unit), and the constant of the shrinking radius of RRT* | -, meters |
+
+In [8.4](path_planning/rrt.md) a node is a point $\mathbf{p}$ instead of a cell $n$, and the costs $c(\mathbf{p}, \mathbf{p}')$, $g(\mathbf{p})$ and $C$ are in m.
 
 ## Frames
 

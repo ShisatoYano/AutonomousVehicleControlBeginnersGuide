@@ -67,7 +67,7 @@ class Sensors:
     
     def get_lidar_global_y_m(self):
         """
-        Function to get LiDAR's global position x[m]
+        Function to get LiDAR's global position y[m]
         When LiDAR is not installed, return 0.0
         """
 

@@ -98,10 +98,10 @@ class QLearningPathPlanner:
                 waypoints as [x, y] in world coordinates [m]) is written to.
                 When it is None nothing is written.
             gif_name: Path of the gif file the training animation is saved to.
-                When it is None there is no visualization at all. With a path
-                the animation is shown with plt.show(), and written to that
-                path only when --save-gif is on the command line
-                (common/save_gif.py).
+                When it is None there is no visualization at all. With
+                --save-gif on the command line the animation is saved to that
+                path and not shown; without it the animation is shown with
+                plt.show() and nothing is written (common/save_gif.py).
             n_episodes: Number of training episodes [-].
             alpha: Learning rate in the Q update above [-], 0 to 1. A larger
                 alpha moves Q(s, a) further toward the new target each move.

@@ -28,10 +28,6 @@ sys.path.append(abs_dir_path + relative_path + "mapping/grid")
 sys.path.append(abs_dir_path + relative_path + "common")
 
 from save_gif import is_save_gif_enabled
-from state import State
-from obstacle import Obstacle
-from obstacle_list import ObstacleList
-from binary_occupancy_grid import BinaryOccupancyGrid
 from grid_line_cells import cells_on_segment
 from min_max import MinMax
 import json
@@ -43,18 +39,43 @@ import json
 class RrtPathPlanner:
     def __init__(self, start, goal, map_file, x_lim=None, y_lim=None, path_filename=None, gif_name=None, max_iterations=5000, step_size=0.5, goal_sample_rate=0.05):
         """
-        Initialize the RRT planner.
+        Initialize the RRT planner, then run the search and visualize it.
         Args:
-            start: (x, y) tuple for start position in world coordinates.
-            goal: (x, y) tuple for goal position in world coordinates.
-            map_file: Path to the grid map file.
-            x_lim: MinMax object for x-axis range of the grid.
-            y_lim: MinMax object for y-axis range of the grid.
-            path_filename: Path to save the generated path.
-            gif_name: Path to save the animation as a GIF.
-            max_iterations: Maximum number of iterations for RRT.
-            step_size: Maximum distance to extend the tree in each step.
-            goal_sample_rate: Probability of sampling the goal position.
+            start: (x, y) tuple for the start position in world coordinates [m].
+            goal: (x, y) tuple for the goal position in world coordinates [m].
+            map_file: Path to the occupancy grid (a 2D array, rows along y),
+                saved as a .json, .npy or .png file. Any other extension
+                raises ValueError. In the grid, 0 is a free cell and a
+                non-zero value is an obstacle. A png image is binarized when
+                it is loaded: pixels brighter than 0.5 (on a scale from 0 to
+                1) become obstacles.
+            x_lim: MinMax of the grid's x range in world coordinates [m]. The
+                cell size is derived from it, so this is required even though
+                it defaults to None: resolution = (x_max - x_min) / columns.
+                Random points are sampled over this range.
+            y_lim: MinMax of the grid's y range in world coordinates [m], also
+                required. Cells are assumed square, so the same resolution is
+                reused on y.
+            path_filename: Path of the json file the sparse path (at most 20
+                points) is written to after the search. When the goal is not
+                reached, the path to the node closest to the goal is written
+                instead. It is required even though it defaults to None:
+                save_path() calls Path() on it, which raises TypeError on
+                None.
+            gif_name: Path of the gif file the search animation is saved to.
+                When it is None there is no animation. With --save-gif on
+                the command line the animation is saved to that path and not
+                shown; without it the animation is shown with plt.show() and
+                nothing is written (common/save_gif.py).
+            max_iterations: Maximum number of iterations of the search [-].
+                Each one draws one sample. The search stops earlier, as soon
+                as a path to the goal is found.
+            step_size: Maximum distance from the nearest node to a new node
+                [m]. The search also tries to connect a new node to the goal
+                when it is closer to the goal than 2 * step_size, so the last
+                segment of the path can be longer than step_size.
+            goal_sample_rate: Probability of sampling the goal position
+                instead of a random point in each iteration [-], from 0 to 1.
         """
         self.start = start
         self.goal = goal

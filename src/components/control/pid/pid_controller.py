@@ -36,6 +36,13 @@ class PidController:
         LATERAL_INTEGRAL_GAIN: Lateral integral gain[rad/(m*s)]
         LATERAL_DERIVATIVE_GAIN: Lateral derivative gain[rad*s/m]
         HEADING_PROPORTIONAL_GAIN: Heading proportional gain[rad/rad]
+        MAX_STEER_RAD: Limit of |delta|[rad], default 1.4
+
+        The steering law gives any delta the gains ask for, and at +-pi/2
+        tan(delta) crosses its singularity, so the yaw rate changes sign and
+        the vehicle turns away from the course. The limit stays below pi/2,
+        where the tangent keeps its sign and stays finite. It is not the
+        steering limit of a real car, which is much smaller.
         """
 
         self.SPEED_PROPORTIONAL_GAIN = 1.0
@@ -46,6 +53,7 @@ class PidController:
         self.LATERAL_DERIVATIVE_GAIN = 0.2
         self.HEADING_PROPORTIONAL_GAIN = 1.5
         self.WHEEL_BASE_M = spec.wheel_base_m
+        self.MAX_STEER_RAD = 1.4
 
         self.course = course
         self.target_course_index = 0
@@ -95,6 +103,10 @@ class PidController:
             + self.LATERAL_INTEGRAL_GAIN * self.integral_error_lat_m_s
             + self.LATERAL_DERIVATIVE_GAIN * derivative_error_lat_mps
             + self.HEADING_PROPORTIONAL_GAIN * error_yaw_rad
+        )
+        # Keep |delta| inside the limit, where tan(delta) keeps its sign.
+        self.target_steer_rad = max(
+            -self.MAX_STEER_RAD, min(self.MAX_STEER_RAD, self.target_steer_rad)
         )
         self.target_yaw_rate_rps = (
             speed_mps * tan(self.target_steer_rad) / self.WHEEL_BASE_M

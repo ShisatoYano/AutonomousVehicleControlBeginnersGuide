@@ -38,7 +38,7 @@ Points to check in a PR to this repository. Add new points here as they come up 
 
 ## Evidence and book
 
-- The description says how the change was checked, and any new or changed code under `src/` has images: the demo GIF of new code, or the last frames of simulations that use the changed code before and after (bug fixes, improvements and refactoring alike). The `PR_Evidence` check enforces their presence; the review checks that they show what the PR claims
+- The description says how the change was checked, and any new or changed code under `src/` has images: the demo GIF of new code, or the last frames of simulations that use the changed code before and after (bug fixes, improvements and refactoring alike). The `PR_Evidence` check enforces their presence; the review checks that they show what the PR claims. A change that shouldn't change the simulations still needs the frames, to show that they look the same; the `no images needed` label is only for code that no simulation runs
 - A PR that does one part of an issue labeled `multiple PRs` says "Part of #N", not "Closes #N" (the `PR_Evidence` check fails otherwise). When it is the last part, the maintainer closes the issue by hand after merging
 - A change to code that a book page describes (text, equations, figures, `literalinclude` names) updates that page in the same PR (#131). Find the pages with `grep -rn <class or function name> doc/`
 
@@ -52,11 +52,11 @@ Points to check in a PR to this repository. Add new points here as they come up 
 
 ## Sorting the findings
 
-- Sort each finding as `Before merge` (must be fixed before the PR is merged) or `Minor` (can go to a small issue after the merge)
+- Sort each finding as `Before merge` (must be fixed before the PR is merged) or `Minor` (doesn't block the merge)
 - A mistake in an equation, in the behavior of the algorithm, in a test or in an explanation as learning material is always `Before merge`
 - Examples of `Minor`: naming, the wording of a comment or docstring, cleanup that the main change doesn't depend on
 - When a shown finding could be either, choose `Before merge`
-- When only `Minor` findings are left, the PR can be approved and merged, and the rest goes to an issue labeled `good first issue`
+- When only `Minor` findings are left, the PR can be approved and merged. Make each one that is a mistake a learner would notice (for example, a misleading name or a typo a learner would trip over) a small issue, and only mention the others in the review
 - A `Before merge` finding needs more than a pointed-out line: either a traced path (from the input or state through the code to the wrong result) or a run that shows it. A finding with only a line becomes a question to the author, since a contributor would otherwise have to disprove a guess
 - These are not `Before merge`, because they make the contributor chase problems the PR does not have:
   - A problem that only appears after some future change

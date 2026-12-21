@@ -16,6 +16,9 @@ jobs:
     runs-on: macos-latest
     strategy:
       fail-fast: false
+      # Ask for fewer macOS runners at once: a job that waits too long for one is cancelled.
+      # Retry_MacOS_CI.yml reruns the jobs that still get none.
+      max-parallel: 2
       matrix:
         # See "Supported Python versions" in HOWTOCONTRIBUTE.md.
         python-version: ['3.11', '3.12', '3.13', '3.14', '3.15']

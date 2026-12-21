@@ -29,10 +29,6 @@ sys.path.append(abs_dir_path + relative_path + "common")
 
 
 from save_gif import is_save_gif_enabled
-from state import State
-from obstacle import Obstacle
-from obstacle_list import ObstacleList
-from binary_occupancy_grid import BinaryOccupancyGrid
 from min_max import MinMax
 import json
 
@@ -43,15 +39,27 @@ import json
 class DijkstraPathPlanner:
     def __init__(self, start, goal, map_file, x_lim=None, y_lim=None, path_filename=None, gif_name=None):
         """
-        Initialize the Dijkstra planner.
+        Initialize the Dijkstra planner, then run the search and visualize it.
         Args:
-            start: (x, y) tuple for start position.
-            goal: (x, y) tuple for goal position.
-            obstacle_parameters: List of obstacle dictionaries.
-            resolution: Grid resolution in meters.
-            visualize: Boolean to enable visualization during the search.
-            x_lim: (min, max) tuple for x-axis range of the grid.
-            y_lim: (min, max) tuple for y-axis range of the grid.
+            start: (x, y) tuple for the start position in world coordinates [m].
+            goal: (x, y) tuple for the goal position in world coordinates [m].
+            map_file: Path to the occupancy grid file. ".npy", ".json" and
+                ".png" (binarized at 0.5) are accepted. In the grid, 0 is a
+                free cell and a non-zero value is an obstacle.
+            x_lim: MinMax of the grid's x range in world coordinates [m]. The
+                cell size is derived from it, so this is required even though
+                it defaults to None: resolution = (x_max - x_min) / columns.
+            y_lim: MinMax of the grid's y range in world coordinates [m], also
+                required. Cells are assumed square, so the same resolution is
+                reused on y.
+            path_filename: Path of the json file the sparse path is written
+                to. Required as well: once the goal is reached, save_path()
+                calls Path() on it, which raises TypeError on None.
+            gif_name: Path of the gif file the search animation is saved to.
+                When it is None there is no visualization at all. With
+                --save-gif on the command line the animation is saved to that
+                path and not shown; without it the animation is shown with
+                plt.show() and nothing is written (common/save_gif.py).
         """
         self.start = start
         self.goal = goal

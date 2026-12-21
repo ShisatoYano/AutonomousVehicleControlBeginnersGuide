@@ -6,7 +6,6 @@ Description: Samples random nodes, connects them into a roadmap and searches it 
 Author: Erwin Lejeune
 """
 
-import numpy as np
 import sys
 import json
 from pathlib import Path

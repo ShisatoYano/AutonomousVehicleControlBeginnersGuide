@@ -19,7 +19,6 @@ Author: Erwin Lejeune
 import numpy as np
 import heapq
 import json
-import math
 import matplotlib.pyplot as plt
 import matplotlib.animation as anm
 import sys
@@ -36,6 +35,7 @@ sys.path.append(abs_dir_path + relative_path + "mapping/grid")
 sys.path.append(abs_dir_path + relative_path + "common")
 
 from save_gif import is_save_gif_enabled
+from grid_line_cells import cells_on_segment
 from min_max import MinMax  # noqa: E402
 
 
@@ -58,6 +58,48 @@ class PrmPathPlanner:
                  x_lim=None, y_lim=None,
                  path_filename=None, gif_name=None,
                  n_samples=500, connect_radius=5.0, seed=42):
+        """
+        Initialize the PRM planner, then build the road map, search it and
+        optionally visualize the search.
+        Args:
+            start: (x, y) tuple for the start position in world coordinates [m].
+                It is not checked: it becomes a node of the road map like the
+                samples, so on a non-zero cell or outside the grid it gets no
+                edges and no path is found.
+            goal: (x, y) tuple for the goal position in world coordinates [m],
+                handled the same way as start.
+            map_file: Path to the occupancy grid file. ".npy", ".json" and
+                ".png" (binarized at 0.5) are accepted. In the grid, 0 is a
+                free cell and a non-zero value is an obstacle.
+            x_lim: MinMax of the grid's x range in world coordinates [m]. The
+                cell size is derived from it, so this is required even though
+                it defaults to None: resolution = (x_max - x_min) / columns.
+                Samples are drawn uniformly from this range.
+            y_lim: MinMax of the grid's y range in world coordinates [m], also
+                required. Cells are assumed square, so the same resolution is
+                reused on y. Samples are drawn uniformly from this range.
+            path_filename: Path of the json file the sparse path (at most 20
+                points of the path) is written to. Unlike in AStarPathPlanner,
+                it can be None (the default): then no file is written. No file
+                is written either when no path is found.
+            gif_name: Path of the gif file the search animation is saved to.
+                When it is None there is no visualization at all. With
+                --save-gif on the command line the animation is saved to that
+                path and not shown; without it the animation is shown with
+                plt.show() and nothing is written (common/save_gif.py).
+            n_samples: Number of collision-free points to sample [-]. Sampling
+                stops when enough samples are found or after at most
+                20 * n_samples attempts, so a crowded map can end up with fewer
+                samples (the number found is printed).
+            connect_radius: Two nodes are connected only if they are at most
+                this far apart [m] and the straight line between them crosses
+                no occupied cell. A larger value can add neighbours, so a path
+                may be found more easily and can be shorter, but it may also
+                mean more lines to check and a longer road map build.
+            seed: Seed of the random number generator that draws the samples
+                [-]. The same seed with the same map and arguments gives the
+                same road map, and so the same path.
+        """
         self.start = start
         self.goal = goal
         self.n_samples = n_samples
@@ -132,61 +174,15 @@ class PrmPathPlanner:
     def _line_collision_free(self, p1: tuple[float, float],
                              p2: tuple[float, float]) -> bool:
         """
-        Check if the straight line from p1 to p2 is collision-free.
+        Check whether every grid cell touched by the segment is free.
 
-        Visits every grid cell the line passes through, in order from p1 to
-        p2 (Amanatides & Woo, "A Fast Voxel Traversal Algorithm for Ray
-        Tracing", 1987). Points sampled along the line would miss a line
-        that cuts only the corner of an occupied cell between two samples.
+        It checks every grid cell the segment passes through, so a segment
+        cutting only a corner of an occupied cell is rejected.
         """
-        # Positions in cell units: cell (gx, gy) covers gx <= x < gx + 1
-        # and gy <= y < gy + 1
-        x1 = (p1[0] - self.x_min) / self.resolution
-        y1 = (p1[1] - self.y_min) / self.resolution
-        dx = (p2[0] - self.x_min) / self.resolution - x1
-        dy = (p2[1] - self.y_min) / self.resolution - y1
-        gx, gy = math.floor(x1), math.floor(y1)
-        step_x = 1 if dx > 0 else -1
-        step_y = 1 if dy > 0 else -1
-
-        # Along the line, t goes from 0 at p1 to 1 at p2.
-        # t_next_x: t where the line crosses the next vertical cell border
-        # t_cell_x: how much t grows while the line crosses one whole cell
-        # (and the same for y with horizontal borders)
-        if dx != 0:
-            t_next_x = (gx + (1 if dx > 0 else 0) - x1) / dx
-            t_cell_x = abs(1 / dx)
-        else:
-            t_next_x = t_cell_x = math.inf
-        if dy != 0:
-            t_next_y = (gy + (1 if dy > 0 else 0) - y1) / dy
-            t_cell_y = abs(1 / dy)
-        else:
-            t_next_y = t_cell_y = math.inf
-
-        if not self._is_cell_free(gx, gy):
-            return False
-        # Step into the next cell until the next border is beyond p2
-        while min(t_next_x, t_next_y) <= 1.0:
-            if t_next_x < t_next_y:
-                gx += step_x
-                t_next_x += t_cell_x
-            elif t_next_y < t_next_x:
-                gy += step_y
-                t_next_y += t_cell_y
-            else:
-                # The line goes exactly through a cell corner, so it also
-                # touches the two cells beside that corner
-                if not (self._is_cell_free(gx + step_x, gy)
-                        and self._is_cell_free(gx, gy + step_y)):
-                    return False
-                gx += step_x
-                gy += step_y
-                t_next_x += t_cell_x
-                t_next_y += t_cell_y
-            if not self._is_cell_free(gx, gy):
-                return False
-        return True
+        cells = cells_on_segment(
+            p1, p2, self.x_min, self.y_min, self.resolution
+        )
+        return all(self._is_cell_free(gx, gy) for gx, gy in cells)
 
     # -- Roadmap construction ----------------------------------------------
 
