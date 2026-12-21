@@ -4,7 +4,7 @@ Model predictive control (MPC) for path tracking explained: the kinematic bicycl
 
 ## Problem and intuition
 
-The geometric controllers of [Chapter 4](../path_tracking/index.md) look at the error **now**, and react to it. A curve that starts in two seconds doesn't affect them until the vehicle is in it. They also produce any steering angle the formula gives, and the limits are applied afterward by clipping.
+The geometric controllers of [Chapter 4](../path_tracking/index.md) look at the error **now**, and react to it. A curve that starts in two seconds doesn't affect them until the vehicle is in it. They produce the steering angle the formula gives; Stanley and PID only clip it at $\pm 1.4$ rad to keep $\tan()$ away from $90^\circ$ (see Limits in [4.3](../path_tracking/stanley.md)), not by an optimization.
 
 MPC plans instead:
 

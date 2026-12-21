@@ -71,19 +71,21 @@ At every time step, given the state (x, y, theta, v) at the rear axle:
 2. Find the course point nearest to the front axle
 3. Compute the heading error and the lateral error with (2)
 4. Compute the steering angle with (3), using 0 for the arctan term when v = 0
-5. Compute the yaw rate with (4), and the acceleration from the target speed
+5. Limit the steering angle to ±MAX_STEER_RAD (1.4 rad), see Limits
+6. Compute the yaw rate with (4), and the acceleration from the target speed
 ```
 
 ## Limits
 
 - **Low speed.** $k e / v$ grows without bound as $v \to 0$, so the steering can jump at very low speed. The original paper adds a softening constant, $\arctan(k e / (k_s + v))$ [1]. This implementation has no softening constant, and only skips the term when $v = 0$.
-- **Gain tuning.** A small $k$ returns to the course slowly. A large $k$ returns quickly but can oscillate.
+- **Gain tuning.** A small $k$ returns to the course slowly. A large $k$ returns quickly, and with the steering angle limited the vehicle can still track the course: on the course of the simulation, $k = 2.0$ stays within 0.57 m, against 0.60 m at the default $k = 0.5$.
+- **Steering angle limit.** (4) uses $\tan\delta$, which changes sign at $\delta = \pm\pi/2$, so an unlimited $\delta$ would make the vehicle turn away from the course. The controller clips $\delta$ to $\pm 1.4$ rad before (4). This is not the steering limit of a real car, which is much smaller; it stays just below $\pi/2$ because near it $\tan\delta$ grows fast enough to turn a moderate steering angle into a very large yaw rate: with the clip at exactly $\pi/2$, $k = 1.0$ diverges to 98 m, while at 1.4 rad it stays within 0.50 m.
 - **Lateral error in the vehicle's frame.** (2) measures the offset along the vehicle's left direction, not perpendicular to the course. The two agree when the heading error is small, which is the normal case while tracking.
 - **Kinematic model only.** The law ignores tire slip and actuator delay. The paper adds terms for them at high speed [1].
 
 ## Where the equations live in the code
 
-The controller is `StanleyController` in `src/components/control/stanley/stanley_controller.py`. Its `update()` runs the five steps of the algorithm:
+The controller is `StanleyController` in `src/components/control/stanley/stanley_controller.py`. Its `update()` runs the six steps of the algorithm:
 
 ```{literalinclude} ../../src/components/control/stanley/stanley_controller.py
 :language: python
@@ -116,7 +118,9 @@ Equations (3) and (4). `CONTROL_GAIN` is $k$, and `atan2(k e, v)` equals $\arcta
 Run the simulation `src/simulations/path_tracking/stanley_path_tracking/stanley_path_tracking.py`, and change `self.CONTROL_GAIN` in the constructor of `StanleyController` (0.5 by default):
 
 - With 0.1, the vehicle comes back to the course slowly after the curves.
-- With 2.0, it comes back quickly. Watch whether it starts to weave around the course.
+- With 2.0, it comes back quickly, and stays within 0.57 m of the course (0.60 m at the default 0.5).
+
+Before the steering angle was limited, 2.0 drove the vehicle 128 m off the course, because the angle asked for reached 1.87 rad (107°) on the second step, where $\tan\delta$ has changed sign. See Limits.
 
 ## Check your understanding
 

@@ -96,3 +96,39 @@ def test_control_gain_matches_gain_from_scipy_solution(speed_mps, time_s):
 
     assert gain.shape == (2, 5)
     assert np.abs(gain - expected).max() < REL_TOL * np.abs(expected).max()
+
+
+class _StraightCourse:
+    """Straight x-axis course with zero curvature and a constant target speed."""
+
+    def search_nearest_point_index(self, state):
+        return 0
+
+    def point_speed_mps(self, point_index):
+        return 5.0
+
+    def point_curvature(self, point_index):
+        return 0.0
+
+    def calculate_lonlat_error(self, state, point_index):
+        return 0.0, state.get_y_m(), 0.0
+
+
+def test_steering_angle_is_limited_to_max_steer_rad():
+    """A large lateral offset must not leave delta outside MAX_STEER_RAD.
+
+    Near +-pi/2 tan(delta) crosses its singularity, so an unlimited delta
+    makes the yaw rate turn the vehicle away from the course (#557).
+    """
+    import sys as _sys
+    from pathlib import Path as _Path
+
+    _sys.path.append(str(_Path(__file__).absolute().parent) + "/../src/components/state")
+    from state import State
+
+    controller = LqrController(SimpleNamespace(wheel_base_m=WHEEL_BASE_M), _StraightCourse())
+    controller.update(State(y_m=5.0, speed_mps=5.0), 0.05)
+
+    assert abs(controller.get_target_steer_rad()) <= controller.MAX_STEER_RAD
+    # The yaw rate keeps the steering angle's sign instead of flipping with tan().
+    assert controller.get_target_steer_rad() * controller.get_target_yaw_rate_rps() > 0.0
