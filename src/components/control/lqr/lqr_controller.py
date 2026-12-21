@@ -7,7 +7,7 @@ Author: Shisato Yano
 #import path setting
 import sys
 from pathlib import Path
-from math import tan, atan2, pi
+from math import tan, atan2
 import numpy as np
 import scipy.linalg as la
 
@@ -33,7 +33,8 @@ class LqrController:
 
         MAX_STEER_RAD: Limit of |delta|[rad], default 1.4. At +-pi/2
         tan(delta) crosses its singularity, so a limit below pi/2 keeps the
-        yaw rate's direction the same as the steering angle's.
+        yaw rate's direction the same as the steering angle's. It is not the
+        steering limit of a real car, which is much smaller.
         """
 
         self.WHEEL_BASE_M = spec.wheel_base_m

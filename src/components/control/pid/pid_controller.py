@@ -4,7 +4,7 @@ pid_controller.py
 Author: Lenin Mookiah
 """
 
-from math import pi, tan
+from math import tan
 from typing import Any
 
 
@@ -41,7 +41,8 @@ class PidController:
         The steering law gives any delta the gains ask for, and at +-pi/2
         tan(delta) crosses its singularity, so the yaw rate changes sign and
         the vehicle turns away from the course. The limit stays below pi/2,
-        where the tangent keeps its sign and stays finite.
+        where the tangent keeps its sign and stays finite. It is not the
+        steering limit of a real car, which is much smaller.
         """
 
         self.SPEED_PROPORTIONAL_GAIN = 1.0

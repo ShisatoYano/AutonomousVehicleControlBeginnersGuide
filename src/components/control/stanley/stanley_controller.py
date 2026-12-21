@@ -7,7 +7,7 @@ Author: Shisato Yano
 # import path setting
 import sys
 from pathlib import Path
-from math import sin, cos, tan, atan2, pi
+from math import sin, cos, tan, atan2
 
 abs_dir_path = str(Path(__file__).absolute().parent)
 relative_path = "/../../../components/"
@@ -58,18 +58,16 @@ class StanleyController:
         spec: Vehicle specification object, gives the wheelbase L[m] (wheel_base_m)
         course: Course data and logic object
         CONTROL_GAIN is k in (3)[1/s], the gain of the lateral error term.
-        A larger k steers back to the course faster, but the vehicle can
-        start to weave around it (Limits in 4.3).
+        MAX_STEER_RAD is the limit of |delta|[rad], default 1.4. Past +-pi/2
+        tan(delta) changes sign, so an unclipped delta makes the vehicle turn
+        away from the course instead of back to it; 1.4 rad stays clear of that
+        singularity and is not the steering limit of a real car (which is much
+        smaller).
         """
 
         self.SPEED_PROPORTIONAL_GAIN = 1.0
         self.CONTROL_GAIN = 0.5
         self.WHEEL_BASE_M = spec.wheel_base_m
-        # delta in (3) is clipped to +-MAX_STEER_RAD before (4) uses tan(delta).
-        # Past +-pi/2 the tangent changes sign, so an unclipped delta makes the
-        # vehicle turn away from the course instead of back to it. The limit
-        # stays clear of pi/2, where tan(delta) still grows fast enough to turn
-        # a moderate steering angle into a very large yaw rate.
         self.MAX_STEER_RAD = 1.4
 
         self.course = course
