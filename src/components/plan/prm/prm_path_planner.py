@@ -173,7 +173,12 @@ class PrmPathPlanner:
 
     def _line_collision_free(self, p1: tuple[float, float],
                              p2: tuple[float, float]) -> bool:
-        """Check whether every grid cell touched by the segment is free."""
+        """
+        Check whether every grid cell touched by the segment is free.
+
+        It checks every grid cell the segment passes through, so a segment
+        cutting only a corner of an occupied cell is rejected.
+        """
         cells = cells_on_segment(
             p1, p2, self.x_min, self.y_min, self.resolution
         )
