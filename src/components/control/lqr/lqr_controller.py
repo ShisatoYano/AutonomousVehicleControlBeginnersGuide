@@ -39,6 +39,8 @@ class LqrController:
         self.WEIGHT_MAT_R = self.SCALE_R * np.eye(2)
         self.MAX_ITERATION = 150
         self.THRESHOLD = 0.01
+        # target speed[m/s] allowed per meter left to the end of the course[1/s]
+        self.STOP_SPEED_SLOPE_PS = 0.2
 
         self.course = course
         self.target_course_index = 0
@@ -71,9 +73,22 @@ class LqrController:
     def _decide_target_speed_mps(self):
         """
         Private function to decide target speed[m/s]
+        The speed of the target point is limited by the distance left to the end of the course
         """
 
-        self.target_speed_mps = self.course.point_speed_mps(self.target_course_index)
+        # distance along the course from the target point to the last point
+        x_left_m = self.course.x_array[self.target_course_index:]
+        y_left_m = self.course.y_array[self.target_course_index:]
+        distance_left_m = np.sum(np.hypot(np.diff(x_left_m), np.diff(y_left_m)))
+
+        # The speed feedback below corrects only about half of the speed error per second
+        # (gain g of about 0.49 1/s), too slowly to follow the course's steep slowdown over
+        # its last 10 m. With a target speed of k * d, the distance left d behaves like a
+        # damped spring with damping ratio sqrt(g / (4 k)). A larger slope k passes the end
+        # faster and stops further past it, and a smaller one approaches the end too slowly
+        # to stop within the simulation. With k = 0.2 the vehicle stops about 0.9 m past the end.
+        speed_limit_mps = self.STOP_SPEED_SLOPE_PS * distance_left_m
+        self.target_speed_mps = min(self.course.point_speed_mps(self.target_course_index), speed_limit_mps)
 
     def _solve_riccati_equation(self, A, B):
         """
