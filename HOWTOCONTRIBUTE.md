@@ -11,9 +11,11 @@ so learners can use the interpreter that ships with their OS. To keep the
 checks of a pull request quick, they run the test suite on Linux with the
 oldest and the two newest versions, and on Windows with the newest one. After a
 merge, main is tested on Linux with every supported version and on Windows with
-the newest one. Once a week, and when started by hand, the Linux, Windows and
-macOS workflows test every supported version. The Windows workflow doesn't run
-for a pull request or a push that touches only `doc/` or Markdown files.
+the newest one. Once a week, and when started by hand, the Linux and Windows
+workflows test every supported version, and the macOS workflow tests the oldest
+and the two newest, because macOS runners are often short of capacity. The
+Windows workflow doesn't run for a pull request or a push that touches only
+`doc/` or Markdown files.
 
 | Role | Version | Used by |
 |---|---|---|
