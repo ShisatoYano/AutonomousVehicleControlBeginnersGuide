@@ -11,9 +11,11 @@ so learners can use the interpreter that ships with their OS. To keep the
 checks of a pull request quick, they run the test suite on Linux with the
 oldest and the two newest versions, and on Windows with the newest one. After a
 merge, main is tested on Linux with every supported version and on Windows with
-the newest one. Once a week, and when started by hand, the Linux, Windows and
-macOS workflows test every supported version. The Windows workflow doesn't run
-for a pull request or a push that touches only `doc/` or Markdown files.
+the newest one. Once a week, and when started by hand, the Linux and Windows
+workflows test every supported version, and the macOS workflow tests the oldest
+and the two newest, because macOS runners are often short of capacity. The
+Windows workflow doesn't run for a pull request or a push that touches only
+`doc/` or Markdown files.
 
 | Role | Version | Used by |
 |---|---|---|
@@ -42,6 +44,13 @@ release:
    workflow saying which dependency blocks it.
 2. Move the recommended version up by one, and update the files in the table.
 3. Remove versions that reached their end of life from the matrix and the table.
+
+`MacOS_CI.yml` and the pull request combination in `Linux_CI.yml` test only the
+oldest and the two newest versions. When you add a version, drop the one that
+is no longer among the two newest. When you remove the oldest version, put the
+next oldest in its place. The pull request and push combination in
+`Windows_CI.yml` tests only the newest version, so move it to the version you
+add.
 
 ## Claim an issue before you start
 To avoid two people working on the same thing, please claim an issue before you start working on it.  
