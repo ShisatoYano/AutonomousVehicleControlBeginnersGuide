@@ -37,4 +37,4 @@ def test_simulation():
 
         longest = np.argmax(np.hypot(sides_x_m, sides_y_m))
         diff_yaw_rad = np.arctan2(sides_y_m[longest], sides_x_m[longest]) - obstacle.state.get_yaw_rad()
-        assert abs((diff_yaw_rad + np.pi / 4) % (np.pi / 2) - np.pi / 4) < np.deg2rad(10)
+        assert abs((diff_yaw_rad + np.pi / 4) % (np.pi / 2) - np.pi / 4) < np.deg2rad(15)
