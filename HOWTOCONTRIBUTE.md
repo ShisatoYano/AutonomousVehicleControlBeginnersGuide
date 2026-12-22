@@ -45,6 +45,13 @@ release:
 2. Move the recommended version up by one, and update the files in the table.
 3. Remove versions that reached their end of life from the matrix and the table.
 
+`MacOS_CI.yml` and the pull request combination in `Linux_CI.yml` test only the
+oldest and the two newest versions. When you add a version, drop the one that
+is no longer among the two newest. When you remove the oldest version, put the
+next oldest in its place. The pull request and push combination in
+`Windows_CI.yml` tests only the newest version, so move it to the version you
+add.
+
 ## Claim an issue before you start
 To avoid two people working on the same thing, please claim an issue before you start working on it.  
 
