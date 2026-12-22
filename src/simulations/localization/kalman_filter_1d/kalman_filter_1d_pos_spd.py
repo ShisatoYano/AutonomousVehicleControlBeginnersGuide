@@ -336,7 +336,7 @@ def main():
     # and the graph is not shown
     if show_plot: plt.show()
 
-    return True
+    return true_pos_list, est_pos_list, true_vel_list, est_vel_list
 
 
 # execute main process
