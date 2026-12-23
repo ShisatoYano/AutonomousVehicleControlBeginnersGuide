@@ -29,15 +29,18 @@ class ExtendedKalmanFilterLocalizer:
         Q                          covariance matrix of the input noise (2x2)
         R                          covariance matrix of the observation noise (2x2)
 
+    The equation numbers below are those of section 6.2 of the book:
+    https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/localization/extended_kalman_filter.html
+
     Each cycle has two steps.
         Predict: propagate the last estimate with the motion model
-            x_pred = f(x_last, u)
-            P_pred = F P_last F^T + G Q G^T
+            x_pred = f(x_last, u)                 (6)
+            P_pred = F P_last F^T + G Q G^T       (8)
         Update: correct the prediction with the GNSS observation
-            S = H P_pred H^T + R
-            K = P_pred H^T S^-1
-            x_est = x_pred + K (z - h(x_pred))
-            P_est = (I - K H) P_pred
+            S = H P_pred H^T + R                  (10)
+            K = P_pred H^T S^-1                   (11)
+            x_est = x_pred + K (z - h(x_pred))    (12)
+            P_est = (I - K H) P_pred              (13)
 
     The motion model f is State.motion_model(). The Jacobians F, G and H
     are described at _jacobian_F(), _jacobian_G() and JACOB_H.

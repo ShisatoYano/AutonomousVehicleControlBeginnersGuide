@@ -83,3 +83,29 @@ def test_steering_is_larger_when_farther_from_the_course(controller_class: type,
     far_rad = steer_at(controller_class, straight_course, y_m=2.0)
 
     assert abs(far_rad) > abs(near_rad)
+
+
+@pytest.mark.parametrize("controller_class", CONTROLLERS)
+def test_steers_right_when_heading_left_of_the_course(controller_class: type, straight_course: CubicSplineCourse) -> None:
+    # The course runs along +x and a positive yaw points to the left of it.
+    steer_rad = steer_at(controller_class, straight_course, y_m=0.0, yaw_rad=0.1)
+
+    assert steer_rad < 0.0
+
+
+@pytest.mark.parametrize("controller_class", CONTROLLERS)
+def test_steers_left_when_heading_right_of_the_course(controller_class: type, straight_course: CubicSplineCourse) -> None:
+    steer_rad = steer_at(controller_class, straight_course, y_m=0.0, yaw_rad=-0.1)
+
+    assert steer_rad > 0.0
+
+
+@pytest.mark.parametrize("yaw_rad", [0.1, -0.1, 0.2])
+def test_stanley_steers_back_by_the_heading_error_when_the_front_axle_is_on_the_course(
+    yaw_rad: float, straight_course: CubicSplineCourse
+) -> None:
+    # Stanley measures the errors at the front axle, so put it on the course to leave only the heading term.
+    wheel_base_m = VehicleSpecification().wheel_base_m
+    steer_rad = steer_at(StanleyController, straight_course, y_m=-wheel_base_m * np.sin(yaw_rad), yaw_rad=yaw_rad)
+
+    assert steer_rad == pytest.approx(-yaw_rad, abs=3e-3)

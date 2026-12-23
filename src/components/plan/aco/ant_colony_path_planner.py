@@ -65,6 +65,78 @@ class AntColonyPathPlanner:
         stagnation_limit=8,
         seed=10,
     ):
+        """
+        Initialize the ACO planner, then run the search, save the path and visualize it.
+        Args:
+            start: (x, y) start position in world coordinates [m]. It falls in
+                the cell int((x - x_min) / resolution), int((y - y_min) /
+                resolution); ValueError is raised when that cell is outside
+                the grid or blocked.
+            goal: (x, y) goal position in world coordinates [m], checked the
+                same way as start.
+            map_file: Path to the occupancy grid file. ".npy", ".json" and
+                ".png" are accepted; PNG channels are averaged, then values
+                greater than 0.5 become 1.0. Only cells at 0.0 (np.isclose)
+                are free; clearance cells (0.75) and obstacles (1.0) are
+                blocked.
+            x_lim: MinMax of the grid's x range in world coordinates [m].
+                Required: None raises ValueError. The cell size is
+                resolution = (x_max - x_min) / columns.
+            y_lim: MinMax of the grid's y range in world coordinates [m], also
+                required. Cells are assumed square, so the same resolution is
+                reused on y.
+            path_filename: Path of the json file the path is written to, only
+                when it is given and a path was found. Up to 20 points sampled
+                from the final path in world coordinates [m] are written.
+            gif_name: Path of the gif file of the search animation. When it is
+                None (or no iteration ran) there is no visualization. Otherwise
+                the animation is written to that path when --save-gif is on
+                the command line (common/save_gif.py), and shown with
+                plt.show() when it isn't.
+            n_ants: Number of ants that build a path in each iteration [-].
+            n_iterations: Maximum number of iterations [-].
+            alpha: Weight of the pheromone [-]. An ant moves to the candidate
+                cell n with probability proportional to
+                tau(n)^alpha * eta(n)^beta, where tau(n) is the pheromone of
+                the cell (1.0 on every free cell at the start). An ant next to
+                the goal always moves onto it, and if every weight is 0 the
+                cell is picked uniformly.
+            beta: Weight of the heuristic [-]. In the equation above,
+                eta(n) = 1 / (d(n) + 1e-6), where d(n) is the straight-line
+                distance from cell n to the goal in cells (_build_heuristic()).
+            evaporation: Fraction of the pheromone that evaporates in each
+                iteration [-]: tau <- (1 - evaporation) * tau, then at least
+                1e-6 on free cells.
+            q: Amount of pheromone a path deposits [m]. After the evaporation,
+                each of the best paths of the iteration (see elite_fraction)
+                adds q / L to each of its cells, where L is the path length [m]
+                (sum of the distances between its cell centers times the
+                resolution). Then the best path so far adds 2 q / L to its
+                cells, on top of any deposit it already got as one of the best
+                paths of the iteration. Nothing is deposited in an iteration
+                where no ant reached the goal, or by a path with L = 0 (start
+                and goal in the same cell).
+            max_steps: Maximum number of moves of one ant [-]. None (or 0)
+                becomes 3 * (rows + cols). An ant that runs out of moves, or
+                reaches a cell with no free neighbor, finds no path.
+            diagonal_motion: True lets the ants move to 8 neighbors, without
+                cutting the corner of a blocked cell; False to 4 [-]. The final
+                path is shortened afterwards with straight lines between free
+                cells, so it can have any angle either way.
+            elite_fraction: Fraction of the paths found in an iteration that
+                deposit pheromone [-]. The shortest
+                max(1, int(number_of_paths * elite_fraction)) paths deposit.
+            stagnation_limit: The search stops after this many iterations in
+                a row without a shorter path [-], counted from the first path
+                found. None turns this stop off.
+            seed: Seed of the random number generator, np.random.default_rng
+                [-].
+
+        An ant chooses only among the neighbors it has not visited yet. When
+        it has visited all of them, all of them are candidates, and the weight
+        of each visited cell is multiplied by 0.25. The constructor runs
+        search(), saves the path and then visualizes the search.
+        """
         self.start = tuple(start)
         self.goal = tuple(goal)
         self.n_ants = n_ants

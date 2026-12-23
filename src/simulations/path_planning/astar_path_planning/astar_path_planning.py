@@ -7,7 +7,6 @@ Author: Shantanu Parab
 """
 
 # import path setting
-import numpy as np
 import sys
 from pathlib import Path
 
@@ -109,6 +108,8 @@ def main():
 
     # show plot figure
     vis.draw()
+
+    return course, obst_list
 
 
 # execute main process

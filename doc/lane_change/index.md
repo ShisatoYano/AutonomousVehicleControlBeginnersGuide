@@ -1,4 +1,4 @@
-# Chapter 13: Changing Lanes
+# Chapter 13: Lane Change
 
 ```{note}
 This chapter is planned. This page lists what it will cover and the simulations that already exist for it.

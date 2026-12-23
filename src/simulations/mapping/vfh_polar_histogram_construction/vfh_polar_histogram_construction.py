@@ -66,7 +66,7 @@ def main():
     vis.add_object(obst_list)
 
     # create vehicle instance with polar histogram mapper
-    spec = VehicleSpecification(area_size=30.0)  # spec instance
+    spec = VehicleSpecification(area_size_m=30.0)  # spec instance
     sensor_params = SensorParameters(lon_m=spec.wheel_base_m/2)
     lidar = OmniDirectionalLidar(obst_list, sensor_params)  # lidar instance
     mapper = PolarHistogramMapper(sensor_params=sensor_params,

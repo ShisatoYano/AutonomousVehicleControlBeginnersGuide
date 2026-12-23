@@ -48,7 +48,8 @@ def main():
     
     # set simulation parameters
     x_lim, y_lim = MinMax(-30, 30), MinMax(-30, 30)
-    vis = GlobalXYVisualizer(x_lim, y_lim, TimeParameters(span_sec=20))
+    gif_path = str(Path(__file__).absolute().with_suffix(".gif"))
+    vis = GlobalXYVisualizer(x_lim, y_lim, TimeParameters(span_sec=20), gif_name=gif_path)
 
     # create obstacle instances
     obst_list = ObstacleList()
@@ -61,7 +62,7 @@ def main():
     vis.add_object(obst_list)
 
     # create vehicle instance
-    spec = VehicleSpecification(area_size=30.0) # spec instance
+    spec = VehicleSpecification(area_size_m=30.0) # spec instance
     lidar = OmniDirectionalLidar(obst_list, SensorParameters(lon_m=spec.wheel_base_m/2)) # lidar instance
     vehicle = FourWheelsVehicle(State(color=spec.color), spec, sensors=Sensors(lidar=lidar)) # set state, spec, lidar as arguments
     vis.add_object(vehicle)

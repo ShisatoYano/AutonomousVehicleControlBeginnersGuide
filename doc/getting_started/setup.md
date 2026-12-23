@@ -6,9 +6,18 @@ The commands for each way are in the [Quick Start of the README](/README.md#2-se
 
 ## What you need
 
-- **Git**, to get the repository: `git clone https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide`
-- **Python**, in the version listed under [Requirements in the README](/README.md#requirements)
-- **The libraries in `requirements.txt`**:
+Install Git, then clone the repository and enter its root directory.
+Run the remaining commands from this directory.
+
+```bash
+$ git clone https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide
+$ cd AutonomousVehicleControlBeginnersGuide
+```
+
+For local setup (C), install the Python version listed under [Requirements in the README](/README.md#requirements).
+For Docker setups (A and B), the container provides Python and installs the libraries for you.
+
+All three setups use the libraries listed in `requirements.txt`:
 
 | Library | Used for |
 |---|---|
@@ -36,6 +45,8 @@ Choose **A** or **B** if you don't want to change the Python on your computer: e
 
 ### C. Local Python: a virtual environment
 
+On Linux or macOS, run the following commands. On Windows, use the [PowerShell commands in the README](/README.md#c-local-without-docker).
+
 ```bash
 $ python3 -m venv .venv
 $ source .venv/bin/activate
@@ -44,7 +55,7 @@ $ pip install -r requirements.txt
 
 The first command creates a **virtual environment** in the folder `.venv`: a private copy of Python with its own libraries. The second activates it in your shell (the prompt starts with `(.venv)`), so `python` and `pip` now mean the ones in `.venv`. The third installs the libraries into it. The libraries of your other projects stay untouched, and deleting `.venv` removes everything.
 
-Activate the environment again in every new shell before running a simulation. On Windows, the commands differ slightly; they are in the README.
+Activate the environment again in every new shell before running a simulation.
 
 ### A and B. Docker: a container with everything installed
 

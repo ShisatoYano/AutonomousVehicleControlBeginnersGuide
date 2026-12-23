@@ -1,4 +1,4 @@
-# 4.1 Course generation with cubic splines
+# 4.1 Cubic Spline Course Generation
 
 Cubic spline course generation for path tracking explained, with its equations and a Python simulation. A path tracking controller needs a smooth course with a direction and a curvature at every point, but a person or a planner gives only a few points. This section joins the points with a **natural cubic spline**, and computes the yaw angle, the curvature and the target speed along the course that the controllers of this chapter follow. After this section, you can compute the coefficients of a spline and explain where the course's yaw and curvature come from.
 
@@ -100,7 +100,7 @@ The controllers don't evaluate the spline at every step. The course is sampled o
 **Target speed.** The target speed is a constant given for the course (20 km/h in the path tracking simulations), with two changes:
 
 - **Switch-backs.** If the yaw angle of two neighboring samples differs by between $\pi/4$ and $\pi/2$ rad, the course is taken to reverse direction there. The target speed is 0 at that sample, and its sign flips after it, so the vehicle drives that part backward.
-- **Stopping at the end.** Over the last 100 samples (10 m), the target speed decreases linearly to 0, so the vehicle stops at the end of the course.
+- **Stopping at the end.** Over the last 100 samples (10 m of $s$, about 15.9 m along the course in the simulations), the target speed decreases linearly to 0, so the vehicle stops at the end of the course.
 
 ## Algorithm
 
@@ -122,7 +122,7 @@ Given the points (x_0, y_0), ..., (x_n, y_n) and a target speed:
 ## Limits
 
 - **The spline doesn't know the vehicle.** The spline only goes through the points; nothing limits its curvature. The course of the simulations has a turn of about 1 m radius after the fourth point (figure above), tighter than a real car can turn. Check $|\kappa|$ against $1 / R_{\min}$, the inverse of the vehicle's minimum turning radius, or move the points further apart.
-- **The speed doesn't depend on the curvature.** The target speed is the same on the straight parts and in the 1 m turn, where a speed of 20 km/h (5.6 m/s) would mean a lateral acceleration $v^2 |\kappa| \approx 31$ m/s², about three times the 10 m/s² or so that tires hold on a dry road. The kinematic model of [Chapter 3](../vehicle_model/index.md) doesn't notice, but a real vehicle would slide. A common fix limits the speed to $\sqrt{a_{\text{lat},\max} / |\kappa|}$ for a maximum lateral acceleration $a_{\text{lat},\max}$.
+- **The speed doesn't depend on the curvature.** The target speed is the same on the straight parts and in the 1 m turn, where a speed of 20 km/h (5.6 m/s) would mean a lateral acceleration $v^2 |\kappa| \approx 31$ m/s², about three times the 10 m/s² or so that tires hold on a dry road. The kinematic model of [3.1](../vehicle_model/kinematic_bicycle_model.md) doesn't notice, but a real vehicle would slide. A common fix limits the speed to $\sqrt{a_{\text{lat},\max} / |\kappa|}$ for a maximum lateral acceleration $a_{\text{lat},\max}$. The simulation [`curvature_speed_profile`](/src/simulations/path_tracking/curvature_speed_profile) of Section 4.6 applies this fix.
 - **Natural ends.** The natural end conditions (5) make the course straight at its start and end, and the start and end directions come out of the spline. A *clamped* spline, which fixes the slopes at both ends instead, can start the course in the vehicle's current direction.
 - **Every point moves the whole course.** The $c_i$ come from one system of equations, so moving one point changes every segment a little, not only the two next to it. The effect fades quickly with the distance from the point.
 - **Chord length is not distance.** $s$ from (6) is shorter than the distance along the curve, more so where the course bends sharply between two given points. The samples taken every 0.1 m of $s$ are therefore not exactly 0.1 m apart. The curvature (8) is exact anyway.

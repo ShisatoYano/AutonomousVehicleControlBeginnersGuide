@@ -30,6 +30,11 @@ class LqrController:
         Constructor
         spec: VehicleSpecification object
         course: Course data and logic object
+
+        MAX_STEER_RAD: Limit of |delta|[rad], default 1.4. At +-pi/2
+        tan(delta) crosses its singularity, so a limit below pi/2 keeps the
+        yaw rate's direction the same as the steering angle's. It is not the
+        steering limit of a real car, which is much smaller.
         """
 
         self.WHEEL_BASE_M = spec.wheel_base_m
@@ -39,6 +44,7 @@ class LqrController:
         self.WEIGHT_MAT_R = self.SCALE_R * np.eye(2)
         self.MAX_ITERATION = 150
         self.THRESHOLD = 0.01
+        self.MAX_STEER_RAD = 1.4
 
         self.course = course
         self.target_course_index = 0
@@ -167,6 +173,8 @@ class LqrController:
         feedforward_steer = atan2(self.WHEEL_BASE_M * trgt_curv, 1)
         feedback_steer = pi_to_pi(feedback_input[0, 0])
         self.target_steer_rad = feedforward_steer + feedback_steer
+        # Keep |delta| inside the limit, where tan(delta) keeps its sign.
+        self.target_steer_rad = max(-self.MAX_STEER_RAD, min(self.MAX_STEER_RAD, self.target_steer_rad))
 
         # target yaw rate
         self.target_yaw_rate_rps = curr_spd * tan(self.target_steer_rad) / self.WHEEL_BASE_M

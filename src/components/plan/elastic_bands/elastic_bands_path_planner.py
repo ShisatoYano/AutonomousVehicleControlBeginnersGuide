@@ -222,6 +222,35 @@ class ElasticBandsPathPlanner:
                  x_lim=None, y_lim=None,
                  path_filename=None, gif_name=None,
                  max_iter=60):
+        """
+        Initialize the Elastic Bands planner, then run the A* search,
+        optimise the found path and visualize it.
+        Args:
+            start: (x, y) tuple for the start position in world coordinates [m].
+            goal: (x, y) tuple for the goal position in world coordinates [m].
+            map_file: Path to the occupancy grid file. ".npy", ".json" and
+                ".png" (binarized at 0.5) are accepted. In the grid, 0 is a
+                free cell and every value above 0 is impassable, so the
+                clearance around an obstacle is impassable too.
+            x_lim: MinMax of the grid's x range in world coordinates [m]. The
+                cell size is derived from it, so this is required even though
+                it defaults to None: resolution = (x_max - x_min) / columns.
+            y_lim: MinMax of the grid's y range in world coordinates [m], also
+                required. Cells are assumed square, so the same resolution is
+                reused on y.
+            path_filename: Path of the json file the sparse path is written
+                to. When it is None no path is written.
+            gif_name: Path of the gif file the animation is saved to. When it
+                is None there is no visualization at all. With a path the
+                animation is shown with plt.show(), or saved to that path
+                instead when --save-gif is on the command line
+                (common/save_gif.py).
+            max_iter: Number of times the bubbles are moved by the forces [-].
+                There is no earlier stop.
+
+        When A* finds no initial path, the constructor returns early: path is
+        left empty, no path is written and nothing is drawn.
+        """
         self.start = start
         self.goal = goal
         self.explored_nodes = []

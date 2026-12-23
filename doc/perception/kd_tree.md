@@ -1,4 +1,4 @@
-# 9.1 Nearest neighbor search with a kd-tree
+# 9.1 Nearest Neighbor Search with a k-d Tree
 
 Nearest neighbor search with a kd-tree (k-d tree) explained, with its equations and a Python simulation. A kd-tree sorts the points of a LiDAR point cloud into a binary tree, so that the point nearest to a query point, or all points within a radius of it, can be found without measuring the distance to every point. After this section, you can build a kd-tree by hand, and say which parts of it a search can skip and why the result is still right.
 
@@ -16,6 +16,8 @@ A kd-tree [1] avoids most of these distances by sorting the points in space firs
 ![Nearest neighbor search with a kd-tree in the simulation: each target point is joined to its nearest source point](/src/simulations/perception/point_cloud_search/search_nearest_neighbor_kd_tree.png)
 
 **Run it** from the repository root: `python src/simulations/perception/point_cloud_search/search_nearest_neighbor_kd_tree.py` for the nearest point, and `python src/simulations/perception/point_cloud_search/search_neighbor_points_kd_tree.py` for the points within a radius ([code on GitHub](/src/simulations/perception/point_cloud_search))
+
+In the radius search, a dashed red circle marks the search radius around each target point. Green lines connect the target to the source points within its circle.
 
 ## Theory
 

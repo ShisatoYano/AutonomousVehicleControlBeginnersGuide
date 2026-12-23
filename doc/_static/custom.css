@@ -3,3 +3,14 @@
 .wy-table-responsive table th {
   white-space: normal;
 }
+
+/* The block at the end of every page that links to the repository and Discussions */
+.page-end-block {
+  margin: 2em 0 1.5em;
+  padding: 0.8em 1em;
+  border-left: 4px solid #2980b9;
+  background: #f3f6f6;
+}
+.page-end-block p {
+  margin: 0.3em 0;
+}

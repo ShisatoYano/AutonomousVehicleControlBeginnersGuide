@@ -39,3 +39,19 @@ def test_draw():
     figure = plt.figure(figsize=(8, 8))
     axes = figure.add_subplot(111)
     point.draw(axes, [])
+
+def test_draw_point_on_axis():
+    plt.clf()
+    plt.close()
+
+    figure = plt.figure(figsize=(8, 8))
+    axes = figure.add_subplot(111)
+    elems = []
+
+    zero_point = ScanPoint(5.0, 0.0, 5.0, 0.0)
+    zero_point.calculate_transformed_point(0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+    assert zero_point.transformed_y == 0.0
+
+    zero_point.draw(axes, elems)
+
+    assert len(elems) == 1

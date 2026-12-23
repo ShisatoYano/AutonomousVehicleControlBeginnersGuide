@@ -4,6 +4,7 @@ binary_occupancy_grid.py
 Author: Shantanu Parab
 """
 
+import math
 import numpy as np
 import sys
 from pathlib import Path
@@ -36,15 +37,30 @@ colors = [
     [1.0, 1.0, 1.0],  # Free space (white)
     [0.4, 0.8, 1.0],  # Explored nodes (light blue)
     [0.0, 1.0, 0.0],  # Path (green)
-    [0.5, 0.5, 0.5],  # Clearance space (yellow-orange)
-    [0.0, 0.0, 0.0],  # Obstacles (red)
+    [0.5, 0.5, 0.5],  # Clearance space (gray)
+    [0.0, 0.0, 0.0],  # Obstacles (black)
 ]
 
 # Create a colormap
 custom_cmap = ListedColormap(colors)
 
 class BinaryOccupancyGrid:
+    """
+    Occupancy grid of rectangular obstacles, read by the grid-based path planners.
+    Each cell of self.map holds 0.0 for free space, 0.75 for the clearance around
+    an obstacle and 1.0 for the obstacle itself. Rows follow y and columns
+    follow x, and cell [0, 0] starts at (x_min, y_min).
+    """
+
     def __init__(self, x_lim , y_lim, resolution, clearance, map_path):
+        """
+        Constructor
+        x_lim: MinMax object of the grid's x range in world coordinates[m]
+        y_lim: MinMax object of the grid's y range in world coordinates[m]
+        resolution: Size of one square cell[m]
+        clearance: Margin added to the half length and the half width of each obstacle[m]
+        map_path: Path of the file save_map() writes the grid to, ".npy", ".png" or ".json"
+        """
 
         self.x_min, self.x_max = x_lim.min_value(), x_lim.max_value()
         self.y_min, self.y_max = y_lim.min_value(), y_lim.max_value()
@@ -101,7 +117,7 @@ class BinaryOccupancyGrid:
             rotated_obstacle_corners = np.dot(obstacle_corners, rotation_matrix.T) + np.array([x_c, y_c])
 
             # Mark the clearance area
-            self._mark_area(rotated_clearance_corners, value=0.75)  # 0.5 for clearance
+            self._mark_area(rotated_clearance_corners, value=0.75)  # 0.75 for clearance
 
             # Mark the actual obstacle area
             self._mark_area(rotated_obstacle_corners, value=1.0)  # 1.0 for obstacles
@@ -133,13 +149,13 @@ class BinaryOccupancyGrid:
         Mark a rectangular area on the map based on the given rotated corners.
         Args:
             corners: The rotated corners of the area in global coordinates.
-            value: The value to mark in the map (e.g., 0.5 for clearance, 1.0 for obstacles).
+            value: The value to mark in the map (e.g., 0.75 for clearance, 1.0 for obstacles).
         """
         # Get the bounding box of the corners
         x_min = max(0, int((min(corners[:, 0]) - self.x_range[0]) / self.resolution))
-        x_max = min(self.map.shape[1], int((max(corners[:, 0]) - self.x_range[0]) / self.resolution))
+        x_max = min(self.map.shape[1], math.ceil((max(corners[:, 0]) - self.x_range[0]) / self.resolution))
         y_min = max(0, int((min(corners[:, 1]) - self.y_range[0]) / self.resolution))
-        y_max = min(self.map.shape[0], int((max(corners[:, 1]) - self.y_range[0]) / self.resolution))
+        y_max = min(self.map.shape[0], math.ceil((max(corners[:, 1]) - self.y_range[0]) / self.resolution))
 
         # Iterate through the map cells in the bounding box
         for x in range(x_min, x_max):

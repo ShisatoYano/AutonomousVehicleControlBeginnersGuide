@@ -1,7 +1,7 @@
 name: Book
 
-# Build the web book from doc/ on pull requests, and publish it to GitHub Pages from main
-# and from each release, so the footer shows the release tag
+# Build the web book from doc/ on pull requests, and publish it to GitHub Pages from main.
+# A release starts one more build on main, so the footer shows the release tag
 on:
   push:
     branches:
@@ -11,9 +11,10 @@ on:
       # The pages include code from src/ with literalinclude
       - 'src/**'
       - '.github/workflows/Book.yml'
-  # Deploying from a tag needs the tag pattern v* allowed in the github-pages environment
+  # A release only starts a workflow_dispatch run on main (see the redeploy job)
   release:
     types: [published]
+  workflow_dispatch:
   pull_request:
     paths:
       - 'doc/**'
@@ -30,6 +31,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'release'
     runs-on: ubuntu-latest
     name: Build the book
 
@@ -60,7 +62,7 @@ jobs:
         path: doc/_build/html
 
   deploy:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.event_name != 'release'
     needs: build
     runs-on: ubuntu-latest
     name: Publish to GitHub Pages
@@ -78,3 +80,21 @@ jobs:
     - name: Deploy
       id: deployment
       uses: actions/deploy-pages@v5
+
+  redeploy:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    name: Start the book build on main
+
+    permissions:
+      actions: write
+
+    steps:
+    # Not deployed from the release run itself: a Pages deployment from a release event reports
+    # success but the old site stays online (https://github.com/actions/deploy-pages/issues/383).
+    # A workflow_dispatch started with GITHUB_TOKEN does create a new run
+    - name: Run this workflow on main
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+      run: gh workflow run Book.yml --ref main

@@ -7,7 +7,8 @@ Author: Shisato Yano
 from pathlib import Path
 import sys
 import pytest
-import numpy as np
+
+from path_tracking_checks import assert_course_tracked
 
 sys.path.append(str(Path(__file__).absolute().parent) + "/../src/simulations/path_tracking/stanley_path_tracking")
 import stanley_path_tracking
@@ -24,13 +25,34 @@ def test_simulation():
 
     vehicle, course = stanley_path_tracking.main()
 
-    course_x_m, course_y_m = np.array(course.x_array), np.array(course.y_array)
-    lateral_errors_m = [
-        np.min(np.hypot(course_x_m - x_m, course_y_m - y_m))
-        for x_m, y_m in zip(vehicle.state.x_history, vehicle.state.y_history)
-    ]
-    assert max(lateral_errors_m) < MAX_LATERAL_ERROR_M
+    assert_course_tracked(vehicle, course, MAX_LATERAL_ERROR_M, MAX_DISTANCE_TO_END_M)
 
-    distance_to_end_m = np.hypot(vehicle.state.get_x_m() - course_x_m[-1], vehicle.state.get_y_m() - course_y_m[-1])
-    assert distance_to_end_m < MAX_DISTANCE_TO_END_M
-    assert vehicle.state.get_speed_mps() == 0.0
+
+def test_steering_angle_is_limited_to_max_steer_rad():
+    """A large gain or lateral error must not push delta past MAX_STEER_RAD.
+
+    Near +-pi/2 tan(delta) crosses its singularity, so an unlimited delta
+    makes the yaw rate turn the vehicle away from the course (#557).
+    """
+
+    from types import SimpleNamespace
+    from state import State
+    from stanley_controller import StanleyController
+
+    class StraightCourse:
+        def search_nearest_point_index(self, state):
+            return 0
+
+        def point_speed_mps(self, point_index):
+            return 5.0
+
+        def calculate_lonlat_error(self, state, point_index):
+            return 0.0, state.get_y_m(), state.get_yaw_rad()
+
+    controller = StanleyController(SimpleNamespace(wheel_base_m=2.0), StraightCourse())
+    # Large lateral and heading errors ask the law for delta = -2.067 rad (beyond -pi/2),
+    # flipping the yaw rate positive if MAX_STEER_RAD were not applied.
+    controller.update(State(y_m=50.0, yaw_rad=0.5, speed_mps=0.1), 0.1)
+
+    assert abs(controller.get_target_steer_rad()) <= controller.MAX_STEER_RAD
+    assert controller.get_target_yaw_rate_rps() < 0.0

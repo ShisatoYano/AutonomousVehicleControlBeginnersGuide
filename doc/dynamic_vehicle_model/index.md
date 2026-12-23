@@ -1,4 +1,4 @@
-# Chapter 14: Driving Faster: The Dynamic Vehicle Model
+# Chapter 14: Dynamic Vehicle Model: Driving Faster
 
 ```{note}
 This chapter is planned. This page lists what it will cover and the simulations that already exist for it.

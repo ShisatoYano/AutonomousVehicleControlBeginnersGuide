@@ -35,6 +35,7 @@ sys.path.append(abs_dir_path + relative_path + "mapping/grid")
 sys.path.append(abs_dir_path + relative_path + "common")
 
 from save_gif import is_save_gif_enabled
+from grid_line_cells import cells_on_segment
 from min_max import MinMax  # noqa: E402
 
 
@@ -56,13 +57,53 @@ class PrmPathPlanner:
     def __init__(self, start, goal, map_file, *,
                  x_lim=None, y_lim=None,
                  path_filename=None, gif_name=None,
-                 n_samples=500, connect_radius=5.0,
-                 line_check_samples=20, seed=42):
+                 n_samples=500, connect_radius=5.0, seed=42):
+        """
+        Initialize the PRM planner, then build the road map, search it and
+        optionally visualize the search.
+        Args:
+            start: (x, y) tuple for the start position in world coordinates [m].
+                It is not checked: it becomes a node of the road map like the
+                samples, so on a non-zero cell or outside the grid it gets no
+                edges and no path is found.
+            goal: (x, y) tuple for the goal position in world coordinates [m],
+                handled the same way as start.
+            map_file: Path to the occupancy grid file. ".npy", ".json" and
+                ".png" (binarized at 0.5) are accepted. In the grid, 0 is a
+                free cell and a non-zero value is an obstacle.
+            x_lim: MinMax of the grid's x range in world coordinates [m]. The
+                cell size is derived from it, so this is required even though
+                it defaults to None: resolution = (x_max - x_min) / columns.
+                Samples are drawn uniformly from this range.
+            y_lim: MinMax of the grid's y range in world coordinates [m], also
+                required. Cells are assumed square, so the same resolution is
+                reused on y. Samples are drawn uniformly from this range.
+            path_filename: Path of the json file the sparse path (at most 20
+                points of the path) is written to. Unlike in AStarPathPlanner,
+                it can be None (the default): then no file is written. No file
+                is written either when no path is found.
+            gif_name: Path of the gif file the search animation is saved to.
+                When it is None there is no visualization at all. With
+                --save-gif on the command line the animation is saved to that
+                path and not shown; without it the animation is shown with
+                plt.show() and nothing is written (common/save_gif.py).
+            n_samples: Number of collision-free points to sample [-]. Sampling
+                stops when enough samples are found or after at most
+                20 * n_samples attempts, so a crowded map can end up with fewer
+                samples (the number found is printed).
+            connect_radius: Two nodes are connected only if they are at most
+                this far apart [m] and the straight line between them crosses
+                no occupied cell. A larger value can add neighbours, so a path
+                may be found more easily and can be shorter, but it may also
+                mean more lines to check and a longer road map build.
+            seed: Seed of the random number generator that draws the samples
+                [-]. The same seed with the same map and arguments gives the
+                same road map, and so the same path.
+        """
         self.start = start
         self.goal = goal
         self.n_samples = n_samples
         self.connect_radius = connect_radius
-        self.line_check_samples = line_check_samples
 
         # Load grid
         self.grid = self._load_grid(map_file)
@@ -123,18 +164,25 @@ class PrmPathPlanner:
     def _is_free(self, world_point):
         """Check if a world-coordinate point falls on a free cell."""
         gx, gy = self._world_to_grid(world_point)
+        return self._is_cell_free(gx, gy)
+
+    def _is_cell_free(self, gx: int, gy: int) -> bool:
+        """Check if the cell (gx, gy) is inside the grid and free."""
         return (0 <= gx < self.cols and 0 <= gy < self.rows
                 and self.grid[gy, gx] == 0)
 
-    def _line_collision_free(self, p1, p2):
-        """Check if the straight line from p1 to p2 is collision-free."""
-        for i in range(self.line_check_samples + 1):
-            t = i / self.line_check_samples
-            x = p1[0] + t * (p2[0] - p1[0])
-            y = p1[1] + t * (p2[1] - p1[1])
-            if not self._is_free((x, y)):
-                return False
-        return True
+    def _line_collision_free(self, p1: tuple[float, float],
+                             p2: tuple[float, float]) -> bool:
+        """
+        Check whether every grid cell touched by the segment is free.
+
+        It checks every grid cell the segment passes through, so a segment
+        cutting only a corner of an occupied cell is rejected.
+        """
+        cells = cells_on_segment(
+            p1, p2, self.x_min, self.y_min, self.resolution
+        )
+        return all(self._is_cell_free(gx, gy) for gx, gy in cells)
 
     # -- Roadmap construction ----------------------------------------------
 

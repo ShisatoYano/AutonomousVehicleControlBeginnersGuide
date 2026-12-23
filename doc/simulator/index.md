@@ -2,7 +2,7 @@
 
 A simple 2D simulator for autonomous driving algorithms in Python: its coordinate frames, units and simulation loop. Every simulation in this book runs in the same small simulator: a 2D world in which objects (a vehicle, obstacles, a course, sensors, ...) are updated and drawn at regular time steps. This chapter explains the coordinate frames and units of that world, and how the simulator moves time forward. After it, you can create an empty world and know where every later chapter's objects plug in.
 
-## 2.1 Frames and units
+## 2.1 Frames and Units
 
 **The global frame.** The world has one fixed frame, the global frame $\{G\}$. Its x axis points to the right and its y axis up in the plots, and angles are measured counterclockwise from the x axis. Positions of every object, and the plots, are in this frame.
 
@@ -18,7 +18,7 @@ Sensors have a third kind of frame, introduced in [Chapter 5](../sensors/index.m
 
 **Units.** Everything is in SI units: meters, seconds, radians, m/s and m/s². The code puts the unit in each variable name (`x_m`, `yaw_rad`, `speed_mps`), so you can check the units of an equation from the code. The full list is in [Notation and Units](../NOTATION.md#units-in-the-code).
 
-## 2.2 Time and the simulation loop
+## 2.2 Time and the Simulation Loop
 
 **Discrete time.** The simulator doesn't run in continuous time. It advances in fixed steps of $\Delta t$ seconds (0.1 s by default). Step $i$ shows the world at time
 
@@ -51,7 +51,7 @@ So the picture of step $i$ shows the world at $t_i$, and the updates move it to 
 
 This is why the later chapters can add a sensor, a localizer or a controller to the world without changing the simulator: each new stage is one more object with `draw()` and, if it changes over time, `update()`.
 
-## 2.3 An empty world
+## 2.3 An Empty World
 
 The smallest simulation creates a world 60 m wide and 60 m high that runs for 20 seconds, with no objects in it:
 
@@ -71,8 +71,34 @@ Run it from the repository root with `python doc/simulator/visualize_world.py`.
 
 ## Limits
 
-- **Fixed time step.** Every object is updated with the same $\Delta t$. A smaller $\Delta t$ makes the motion more accurate but the simulation slower. The effect of $\Delta t$ on the vehicle's motion is discussed in [Chapter 3](../vehicle_model/index.md).
+- **Fixed time step.** Every object is updated with the same $\Delta t$. A smaller $\Delta t$ makes the motion more accurate but the simulation slower. The effect of $\Delta t$ on the vehicle's motion is measured in [3.1](../vehicle_model/kinematic_bicycle_model.md#limits).
 - **Not real time.** The animation shows one step per $\Delta t$ of wall-clock time at best. A slow algorithm makes the animation slower, but the simulated time stays correct.
 - **Order of the objects.** The objects are drawn and updated one after another, in the order they were added. An object that reads another object's state in its update sees that object already moved to $t_{i+1}$ if it was added earlier, and still at $t_i$ if it was added later. Stages that depend on each other in the same step are therefore connected directly in the code (for example, the vehicle calls its controller in its own update).
 
 The simulator's code (the visualizer class and its loop) will change with the code roadmap ([#112](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/issues/112)). Its walkthrough is added to this chapter after that change.
+
+## Check your understanding
+
+1. A simulation runs for $T = 10$ s with $\Delta t = 0.1$ s. How many steps does it have? If you halve $\Delta t$ to 0.05 s, why does the number of steps not double?
+
+   <details><summary>Answer</summary>
+
+   Equation (1) gives $N = 10 / 0.1 + 1 = 101$ steps, from $t_0 = 0$ s to $t_{100} = 10$ s. With $\Delta t = 0.05$ s it gives $N = 201$, not 202: halving $\Delta t$ doubles $T / \Delta t$, but the $+1$ is the step at $t_0 = 0$, which is counted once for any $\Delta t$.
+
+   </details>
+
+2. Object A reads the position of object B in its `update()`. What time does that position belong to if B was added to the world before A, and if B was added after A?
+
+   <details><summary>Answer</summary>
+
+   The objects are updated one after another in the order they were added (Limits, "Order of the objects"). If B was added before A, B has already moved, so A sees B at $t_{i+1}$. If B was added after A, B hasn't moved yet, so A sees B at $t_i$. This is why stages that depend on each other in the same step are connected directly in the code.
+
+   </details>
+
+3. Why can a later chapter add a localizer to the world without changing the simulator?
+
+   <details><summary>Answer</summary>
+
+   The simulator doesn't know what an object is. It only calls `draw(axes, elems)` and, if the object has it, `update(time_s)` on every object it was given (2.2, "What an object needs"). A localizer that has these two methods is one more object in the loop, so the simulator's code stays the same.
+
+   </details>

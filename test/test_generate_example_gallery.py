@@ -19,7 +19,13 @@ def test_generate():
     assert markdown
 
     # Image paths are resolved from the Markdown file's directory, not the repository root
-    image_paths = re.findall(r"!\[\]\((.+?)\)", markdown)
+    image_paths = re.findall(r"!\[.+?\]\((.+?)\)", markdown)
     assert image_paths
     missing = [p for p in image_paths if not (gallery.OUTPUT_PATH.parent / p).is_file()]
     assert not missing, f"Image paths not found from {gallery.OUTPUT_PATH.parent}: {missing[:3]}"
+
+    # Code folder links are repository-root paths
+    code_paths = re.findall(r"Code: \[.+?\]\(/(.+?)\)", markdown)
+    assert code_paths
+    missing_dirs = [p for p in code_paths if not (gallery.PROJECT_ROOT / p).is_dir()]
+    assert not missing_dirs, f"Code folders not found from {gallery.PROJECT_ROOT}: {missing_dirs[:3]}"

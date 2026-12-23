@@ -29,10 +29,7 @@ sys.path.append(abs_dir_path + relative_path + "mapping/grid")
 sys.path.append(abs_dir_path + relative_path + "common")
 
 from save_gif import is_save_gif_enabled
-from state import State
-from obstacle import Obstacle
-from obstacle_list import ObstacleList
-from binary_occupancy_grid import BinaryOccupancyGrid
+from grid_line_cells import cells_on_segment
 from min_max import MinMax
 import json
 
@@ -111,16 +108,25 @@ class RrtStarBidirectionalPathPlanner:
                 0 <= y < self.grid.shape[0] and
                 self.grid[y, x] == 0)
 
-    def line_collision_check(self, point1, point2, num_samples=20):
-        """Check if the line segment between two points collides with obstacles."""
-        for i in range(num_samples + 1):
-            t = i / num_samples
-            x = point1[0] + t * (point2[0] - point1[0])
-            y = point1[1] + t * (point2[1] - point1[1])
-            grid_x, grid_y = self._world_to_grid((x, y))
-            if not self.is_valid(grid_x, grid_y):
-                return False
-        return True
+    def line_collision_check(self, point1: tuple[float, float],
+                             point2: tuple[float, float]) -> bool:
+        """
+        Check if the line segment between two points collides with obstacles.
+
+        It checks every grid cell the segment passes through, so a segment
+        cutting only a corner of an occupied cell is rejected.
+
+        Args:
+            point1: Segment start as an (x, y) tuple in world coordinates, in meters.
+            point2: Segment end as an (x, y) tuple in world coordinates, in meters.
+
+        Returns:
+            True if the segment is collision-free, False otherwise.
+        """
+        cells = cells_on_segment(
+            point1, point2, self.x_range[0], self.y_range[0], self.resolution
+        )
+        return all(self.is_valid(x, y) for x, y in cells)
 
     def get_nearest_node(self, nodes, random_point):
         """Find the nearest node in the tree to a random point."""
@@ -308,7 +314,8 @@ class RrtStarBidirectionalPathPlanner:
                 # Connect the two closest nodes
                 forward_path = self._reconstruct_path(forward_nodes, forward_parent, best_forward_idx)
                 backward_path = self._reconstruct_path(backward_nodes, backward_parent, best_backward_idx)
-                self.path = forward_path + backward_path[::-1][1:]
+                # The two nodes are different points, so keep both: the segment between them is the one checked above
+                self.path = forward_path + backward_path[::-1]
                 sparse_path = self.make_sparse_path(self.path)
                 self.save_path(sparse_path, self.path_filename)
 
@@ -349,8 +356,9 @@ class RrtStarBidirectionalPathPlanner:
         forward_path = self._reconstruct_path(forward_nodes, forward_parent, forward_meeting_idx)
         backward_path = self._reconstruct_path(backward_nodes, backward_parent, best_backward_idx)
         
-        # Combine paths (meeting point appears once)
-        return forward_path + backward_path[::-1][1:]
+        # forward_path ends at a node of the forward tree and backward_path[::-1] starts at a different node
+        # of the backward tree. Keep both, so the path uses the segment between them that was checked above.
+        return forward_path + backward_path[::-1]
 
     def _reconstruct_path(self, nodes, parent, goal_idx):
         """Reconstruct the path from start to goal in the tree."""

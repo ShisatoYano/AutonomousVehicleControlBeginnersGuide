@@ -4,16 +4,34 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - 'doc/**'
+      - '**/*.md'
   pull_request:
+    paths-ignore:
+      - 'doc/**'
+      - '**/*.md'
+  # An hour after Linux_CI, so the weekly runs don't compete for runners.
+  schedule:
+    - cron: '0 1 * * 1'
+  workflow_dispatch:
+
+# A newer push to main contains the older merges, so it replaces their runs.
+# The event name is in the group so that a push never cancels a weekly or manual run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
 jobs:
   build:
 
     runs-on: windows-latest
     strategy:
+      fail-fast: false
       matrix:
         # See "Supported Python versions" in HOWTOCONTRIBUTE.md.
-        python-version: ['3.11', '3.12', '3.13', '3.14', '3.15']
+        # Pull requests and pushes test only the newest version; the weekly and manual runs test all of them.
+        python-version: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '["3.11","3.12","3.13","3.14","3.15"]' || '["3.15"]') }}
 
     name: Python ${{ matrix.python-version }} CI
 

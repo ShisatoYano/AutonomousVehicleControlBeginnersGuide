@@ -28,7 +28,7 @@ class OmniDirectionalLidar:
         
         self.obst_list = obst_list
         self.params = params
-        self.DIST_DB_SIZE = int(np.floor((np.pi * 2.0) / self.params.RESO_RAD)) + 1
+        self.DIST_DB_SIZE = int(round((np.pi * 2.0) / self.params.RESO_RAD))
         self.MAX_DB_VALUE = float("inf")
         self.DELTA_LIST = np.arange(0.0, 1.0, 0.008)
         self.latest_point_cloud = []

@@ -48,3 +48,5 @@ Conversations with the AI tool itself can be in any language.
 To add a new algorithm, follow Steps 1–4 of `HOWTOCONTRIBUTE.md` (Issue proposal → implementation → test → PR).
 
 When creating a PR as the maintainer, assign it to `ShisatoYano` and add one type label (`bug`, `enhancement` or `documentation`) with `gh pr create --assignee ShisatoYano --label <label>`. Don't request a reviewer, since GitHub doesn't allow requesting the author.
+
+Use a closing keyword (close, fix, resolve and their other forms) followed by an issue number only in the "Closes #N" line of a PR description, for the issue the PR is meant to close. Never write one in a commit message, or inside a quote or an explanation in a PR description: GitHub closes the issue named in a PR description when the PR is merged, and the one named in a commit message when the commit reaches main. To mention such an issue, rephrase, for example "#232 marked #231 as done".

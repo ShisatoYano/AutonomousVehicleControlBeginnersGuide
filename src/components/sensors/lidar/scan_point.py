@@ -107,6 +107,6 @@ class ScanPoint:
         elems: List of plot objects
         """
 
-        if self.transformed_x and self.transformed_y:
+        if self.transformed_x is not None and self.transformed_y is not None:
             point_plot, = axes.plot(self.transformed_x, self.transformed_y, marker='.', color='b')
             elems.append(point_plot)

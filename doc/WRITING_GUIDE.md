@@ -15,7 +15,7 @@ Every chapter has the same sections, in two layers ([documentation roadmap](http
 1. **Problem and intuition**: what problem the algorithm solves, and the idea in a few sentences and a figure, before any equation.
 2. **Theory and derivation**: the equations, derived step by step with the symbols of [Notation and Units](NOTATION.md).
 3. **Algorithm**: the computation as numbered steps.
-4. **Limits and references**: when it fails or needs tuning, what the implementation simplifies compared with the paper, and the references.
+4. **Limits and references**: when it fails or needs tuning, what the implementation simplifies compared with the paper, and the references. Where you can, **measure a limit instead of only stating it**: a [figure script](#figures) that runs the book's code, changes one parameter, and shows where the result starts to break down. Write the conditions in the caption (parameters, course, seed). A measured limit shows the reader how to find a limit, not only what it is.
 5. **Check your understanding**: two or three short questions that the reader answers from the text alone, without running code, each with its answer folded under it. Ask *why* or *what happens if*, not for a definition to repeat, for example "Why does the second term of the Stanley controller use $\arctan$ instead of $k e / v$ directly?"
 
 **Code layer**: depends on the code structure, which the [code roadmap](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/issues/131) changes. Write it for a stage once its interface is stable.
@@ -24,7 +24,7 @@ Every chapter has the same sections, in two layers ([documentation roadmap](http
 7. **Comparison experiments**: change a parameter or swap the algorithm, and show what changes.
 8. **Exercises**: small tasks the reader can run.
 
-**Headings.** A section page uses the `##` headings of the [template](#template), in its order: "Problem and intuition", "Theory", "Algorithm", "Limits", "Check your understanding" and "References" always; "Where the equations live in the code", "Experiments" and "Exercises" once its code layer is written. Other `##` headings can come in between, such as a comparison "A vs B". Until the code layer is written, put this note right before "References", so readers see why the section is shorter than [4.3 Stanley](path_tracking/stanley.md):
+**Headings.** A section page uses the `##` headings of the [template](#template), in its order: "Problem and intuition", "Theory", "Algorithm", "Limits", "Check your understanding" and "References" always; "Where the equations live in the code", "Experiments" and "Exercises" once its code layer is written. Other `##` headings can come in between, such as a comparison "A vs B". Until the code layer is written, put this note right before "References", so readers see why the section is shorter than [4.3 Stanley Controller](path_tracking/stanley.md):
 
 ````markdown
 ```{note}
@@ -39,13 +39,30 @@ This section has its theory. The code walkthrough, experiments and exercises are
 **Being found by search.** Many readers arrive from a search engine, typing the algorithm's name with words such as "explained", "equations", "python", "example" or "github", or comparing two algorithms ("stanley vs pure pursuit", "ekf vs ukf", "mppi vs mpc"). The first sentence of each page becomes its description in search results and link previews (about 160 characters), so:
 - Start each page with one sentence that names the algorithm (with its common abbreviation) and says what the page gives, for example "The Stanley controller for path tracking explained, with its equations and a Python simulation."
 - Name comparison sections "A vs B" (for example "MPC vs MPPI"), the words people search for.
+- Title a section with its number and the name people search for, with its common abbreviation in parentheses if it has one, in title case: "4.3 Stanley Controller", "6.2 Extended Kalman Filter (EKF)". Use the same words for its link on the chapter page.
+- Title a chapter "Chapter N:" and the field's name. Add a short phrase after a second colon only when it says more than the name: "Chapter 6: Localization: Knowing Where You Are", but "Chapter 7: Mapping", not "Chapter 7: Mapping: Building a Map".
+
+## From practice (optional)
+
+A section can end its "Limits" with a short note from someone who has used the algorithm on a real vehicle or robot:
+
+````markdown
+```{admonition} From practice
+:class: tip
+
+Two or three sentences from your own experience: how you tuned it, where it broke, what you checked first.
+```
+````
+
+- Write only what you have done yourself. Anything else goes in "Limits" with a reference.
+- Leave the note out when no writer has used the algorithm. A measured limit is just as valuable, and most sections won't have this note.
 
 ## Template
 
 Copy this into a new page and fill in each section. Delete the comments.
 
 ````markdown
-# N.M Algorithm Name
+# N.M Algorithm Name (ABBR)
 
 <!-- First a search sentence: the algorithm's name, abbreviation, and "explained, with its equations and a Python simulation".
      Then one or two sentences: what this section is about and what the reader will be able to do -->
@@ -69,7 +86,8 @@ Copy this into a new page and fill in each section. Delete the comments.
 
 ## Limits
 
-<!-- When it fails, what needs tuning, and what this implementation simplifies -->
+<!-- When it fails, what needs tuning, and what this implementation simplifies. Measure a limit with a figure where you can.
+     Optionally end with a "From practice" note -->
 
 ## Where the equations live in the code
 
@@ -131,6 +149,7 @@ Explain the theory with figures as well as equations. Pick the kind of figure by
 | Concepts | a Gaussian, a covariance ellipse, the sigma points of the UKF, the shape of a cost function | a figure script |
 | A process or a structure | the predict and update loop of a Kalman filter, the blocks of the system | a Mermaid diagram |
 | The algorithm working | the vehicle following a course | the simulation's GIF |
+| A measured limit | the error of the discrete-time update against the time step | a figure script that runs the book's code |
 
 **Figure scripts.** Put a Python script that draws the figure with matplotlib in a `figures/` folder next to the page. When the book is built, every `figures/*.py` is run and its figure is saved as an SVG next to it. The SVG files are not committed (`.gitignore`), so the figures always match the scripts and the repository doesn't grow. Include the figure with the `figure` directive; the text after the options is the caption:
 
@@ -146,6 +165,7 @@ The caption. It can use math such as $\theta_e$.
 - Use the colors of [`doc/figure_style.py`](/doc/figure_style.py), which have a fixed meaning in every figure (course, vehicle, errors, control inputs, estimates, measurements, obstacles). The font sizes and line widths are applied automatically.
 - Label the figure with the same symbols as the equations, written as math (`r"$\theta_e$"`).
 - A figure script can compute its geometry with the equations of the chapter, so the figure is right by construction. Fix the random seed if it uses random numbers.
+- Keep a figure script fast (a few seconds): every one of them runs on each build.
 - The figure shows as a plain directive on GitHub. Check it in the web book.
 
 **Other rules**

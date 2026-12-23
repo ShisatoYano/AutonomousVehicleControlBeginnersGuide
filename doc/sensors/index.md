@@ -1,10 +1,10 @@
-# Chapter 5: Sensing the World
+# Chapter 5: Sensors: Sensing the World
 
 LiDAR and GNSS sensor models for autonomous driving in Python: point clouds with occlusion and noise, noisy positions, and calibration of the sensor's mounting position. A vehicle that only follows its commands doesn't know where it is or what is around it. This chapter adds the sensors: obstacles to be sensed, a LiDAR that measures their outlines as a point cloud, and a GNSS receiver that measures the vehicle's position with noise. Each sensor is a model, **what it would measure if the world were as the simulator says, plus noise**. The later chapters estimate the vehicle's pose (Chapter 6), build maps (Chapter 7) and find objects (Chapter 9) from these measurements.
 
 ## 5.1 Obstacles
 
-An obstacle is a rectangle with a pose $(x, y, \theta)$ in the global frame. It moves with the same motion model as the vehicle ([Chapter 3](../vehicle_model/index.md)), with a constant acceleration and yaw rate: when both are zero, it stands still.
+An obstacle is a rectangle with a pose $(x, y, \theta)$ in the global frame. It moves with the same motion model as the vehicle ([3.1](../vehicle_model/kinematic_bicycle_model.md)), with a constant acceleration and yaw rate: when both are zero, it stands still.
 
 Its four corners are fixed in its own frame, at $(\pm l, \pm w)$, where $l$ and $w$ are half of its length and half of its width (`length_m` and `width_m` in the code). At every step, the corners are moved into the global frame with the obstacle's pose, as in [Notation and Units](../NOTATION.md#frames):
 
@@ -23,7 +23,7 @@ The example below puts one static and two moving obstacles in the world with a v
 
 Run it from the repository root with `python doc/sensors/visualize_obstacle.py`.
 
-## 5.2 LiDAR and point clouds
+## 5.2 LiDAR and Point Clouds
 
 **What a LiDAR measures.** A LiDAR sends laser beams in many directions and measures how far each beam travels before it hits something. A 2D LiDAR turns in one plane, so each return is a **range** $r$ and a **bearing** $\phi$ in the sensor frame $\{S\}$. A point ${}^{S}\mathbf{p} = [p_x, p_y]^\top$ on an obstacle is seen at
 
@@ -94,7 +94,7 @@ Observations of equation (5) with $\sigma_x = \sigma_y = 1$ m around the true pa
 
 A single observation can be meters off, and it says nothing about the heading. [Chapter 6](../localization/index.md) combines the observations with the motion model to estimate the full pose, and uses $R$ to decide how much to trust each observation.
 
-## 5.4 Estimating the sensor's mounting position
+## 5.4 Estimating the Sensor's Mounting Position
 
 Equation (4) needs the mounting pose $(l_x, l_y, \theta_s)$. On a real vehicle it is measured by hand, with errors, and can shift over time. It can also be **estimated while driving**, by comparing how the sensor moves with how the vehicle moves.
 
@@ -129,6 +129,32 @@ The sensors' code will change with the code roadmap ([#131](https://github.com/S
 - **An instant scan.** A real LiDAR turns while the vehicle moves, so one scan is taken from slightly different poses (motion distortion). The model measures everything at one instant.
 - **Independent noise.** The noise of (3) and (5) is drawn anew at every step. Real GNSS errors change slowly and can jump, for example when signals reflect off buildings (multipath), so neighboring observations have similar errors.
 - **No delay.** Every measurement arrives in the step it is taken, with no latency.
+
+## Check your understanding
+
+1. Two obstacles lie in the same direction from the LiDAR, one 10 m away and one 20 m away. Which one does the LiDAR see in that direction, and why?
+
+   <details><summary>Answer</summary>
+
+   It sees the obstacle at 10 m. Each beam keeps only the nearest point in its direction (5.2, "One return per beam"), so the point at 10 m replaces the point at 20 m in that beam. The far obstacle is seen only in beams where the near one doesn't cover it, as in the figure of 5.2.
+
+   </details>
+
+2. With the default noise, how large is the range error of a point 30 m away? Why is it larger than for a point 10 m away?
+
+   <details><summary>Answer</summary>
+
+   Equation (3) gives the range noise a standard deviation of $c_r\, r = 0.005 \times 30 = 0.15$ m, so about two thirds of the returns are within 0.15 m of the true range. At 10 m it is only 0.05 m, because the standard deviation grows in proportion to the range.
+
+   </details>
+
+3. Why can't the sensor's mounting position be estimated while the vehicle drives straight?
+
+   <details><summary>Answer</summary>
+
+   On a straight line the rotation of one step is $\Delta\theta = 0$, so $\mathrm{Rot}(\Delta\theta) - I$ is zero and $(l_x, l_y)$ drops out of the sensor's motion (5.4, "The vehicle has to turn"). Every mounting position then moves the sensor the same way, so the measurements cannot tell them apart. Only the turns make the position observable.
+
+   </details>
 
 ## References
 

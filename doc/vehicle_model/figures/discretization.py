@@ -3,15 +3,23 @@ discretization.py
 
 Figure of the discretization error of equation (4): the exact circle of a
 vehicle driving at a constant speed and yaw rate, and the positions computed
-step by step with a small and a large time step
+step by step with a small and a large time step. The update is the vehicle
+state of the simulation, imported from src/
 
 Author: Shisato Yano
 """
+
+import sys
+from pathlib import Path
 
 import numpy as np
 import matplotlib.pyplot as plt
 
 import figure_style as style
+
+COMPONENTS = Path(__file__).absolute().parents[3] / "src" / "components"
+sys.path.append(str(COMPONENTS / "state"))
+from state import State
 
 V = 5.0       # speed [m/s]
 OMEGA = 0.5   # yaw rate [rad/s]
@@ -19,15 +27,12 @@ T = 2 * np.pi / OMEGA  # one full turn [s]
 
 
 def simulate(dt: float) -> np.ndarray:
-    """Positions with equation (4) for a = 0: move along the heading of the start of each step"""
-    x, y, theta = 0.0, 0.0, 0.0
-    points = [(x, y)]
-    for _ in range(int(round(T / dt))):
-        x += V * np.cos(theta) * dt
-        y += V * np.sin(theta) * dt
-        theta += OMEGA * dt
-        points.append((x, y))
-    return np.array(points)
+    """Positions with State.update() for a = 0: move along the heading of the start of each step"""
+    # 5 m/s (18 km/h) stays inside the speed limits of State, so they don't change the result
+    state = State(speed_mps=V)
+    for _ in range(int(T / dt)):
+        state.update(accel_mps2=0.0, yaw_rate_rps=OMEGA, time_s=dt)
+    return np.column_stack((state.x_history, state.y_history))
 
 
 fig = plt.figure()

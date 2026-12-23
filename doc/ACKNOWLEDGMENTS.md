@@ -11,3 +11,9 @@ Everyone who contributed algorithms, fixes or documentation is listed on the [co
 These people and companies support the time to write this book through [GitHub Sponsors](https://github.com/sponsors/ShisatoYano). Only public sponsors are listed.
 
 No sponsors yet. [Be the first one!](https://github.com/sponsors/ShisatoYano)
+
+## Tools
+
+Development tools are provided free of charge by JetBrains through their open source program.
+
+[![JetBrains logo.](https://resources.jetbrains.com/storage/products/company/brand/logos/jetbrains.svg)](https://jb.gg/OpenSource)
