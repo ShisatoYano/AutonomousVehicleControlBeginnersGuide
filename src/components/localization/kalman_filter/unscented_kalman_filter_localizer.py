@@ -47,8 +47,9 @@ class UnscentedKalmanFilterLocalizer:
             X_pred_i = f(X_i, u)
             x_pred = sum_i W_m_i X_pred_i
             P_pred = sum_i W_c_i (X_pred_i - x_pred)(X_pred_i - x_pred)^T + G Q G^T
-        The input noise is assumed to be small, so its term G Q G^T is added
-        to P_pred as in the EKF. G = df/du is described at _jacobian_G().
+        f is linear in u, so the input noise adds G Q G^T to P_pred, as in
+        the EKF. G = df/du (see _jacobian_G()) is evaluated at the last
+        estimated yaw, which neglects the yaw uncertainty in this term.
         Update: correct the prediction with the GNSS observation
             X_i = sigma points of (x_pred, P_pred)
             Z_i = h(X_i)
@@ -206,8 +207,7 @@ class UnscentedKalmanFilterLocalizer:
         Private function to calculate jacobian G
         G = df/du: partial derivatives of the motion model f(x, u) with
         respect to the input u = [accel, yaw rate]^T. It maps the input noise
-        into the state space. f is linear in u, so G is the same as matrix B
-        in State.motion_model().
+        into the state space. G is matrix B in State.motion_model().
         yaw_rad: Yaw angle of the last estimate[rad]
         time_s: Simulation interval time[sec]
         Return: Jacobian G (4x2)

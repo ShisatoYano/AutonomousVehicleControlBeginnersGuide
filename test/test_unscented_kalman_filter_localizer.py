@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 sys.path.append(
     str(Path(__file__).absolute().parent)
@@ -88,7 +89,8 @@ def test_sigma_points_weighted_covariance_equals_input_covariance() -> None:
     )
 
 
-def test_larger_input_noise_increases_predicted_covariance(monkeypatch) -> None:
+def test_larger_input_noise_increases_predicted_covariance(
+        monkeypatch: pytest.MonkeyPatch) -> None:
     # Draw no noise sample, so only the noise settings differ between the runs.
     monkeypatch.setattr(np.random, "randn", lambda *shape: np.zeros(shape))
     yaw_rad, time_s = 0.3, 0.1
