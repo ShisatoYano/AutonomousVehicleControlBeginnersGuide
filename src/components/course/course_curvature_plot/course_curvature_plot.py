@@ -17,7 +17,7 @@ class Course(Protocol):
     What plot_course_and_curvature reads from a course
     """
 
-    # read-only, so a course holding lists or arrays fits
+    # read-only, so a course holding lists fits
     @property
     def x_array(self) -> Sequence[float]: ...
 
