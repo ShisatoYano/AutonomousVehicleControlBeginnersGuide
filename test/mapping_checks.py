@@ -12,6 +12,10 @@ a standard deviation of 5 % of the distance, 0.75 m at its 15 m range. 95 % of t
 marked positions have to be within two standard deviations plus half of a 1 m grid
 cell, 2.0 m, of an obstacle's outline. An obstacle is found when a marked position
 is within one 1 m cell of its outline.
+
+The NDT map has 5 m cells and marks the mean of the points in each one, which can
+lie off the outline where a cell holds a corner. Its test passes half of its cell,
+2.5 m, as the limit.
 """
 
 import numpy as np
@@ -54,11 +58,13 @@ def marked_cells_xy(grid_map, min_value: float) -> npt.NDArray[np.float64]:
     return np.array(centers, dtype=float).reshape(-1, 2).T
 
 
-def assert_obstacles_mapped(marked_xy: npt.NDArray[np.float64], obstacle_list) -> None:
+def assert_obstacles_mapped(marked_xy: npt.NDArray[np.float64], obstacle_list,
+                            max_distance_m: float = MAX_DISTANCE_TO_OUTLINE_M) -> None:
     """
     Assert that a map marks every obstacle, and almost nothing away from the obstacles
     marked_xy: Positions the map marks as a 2xN array (row 0: x[m], row 1: y[m])
     obstacle_list: ObstacleList object of the simulation
+    max_distance_m: Largest distance[m] of a marked position on an outline to that outline
     """
 
     assert marked_xy.shape[1] > 0
@@ -66,4 +72,4 @@ def assert_obstacles_mapped(marked_xy: npt.NDArray[np.float64], obstacle_list) -
     distances_m = np.array([distance_to_outline_m(marked_xy, obstacle) for obstacle in obstacle_list.get_list()])
 
     assert np.max(np.min(distances_m, axis=1)) < MAX_DISTANCE_TO_FIND_M
-    assert np.mean(np.min(distances_m, axis=0) < MAX_DISTANCE_TO_OUTLINE_M) > MIN_RATIO_ON_OUTLINE
+    assert np.mean(np.min(distances_m, axis=0) < max_distance_m) > MIN_RATIO_ON_OUTLINE
