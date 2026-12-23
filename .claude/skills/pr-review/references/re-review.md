@@ -23,4 +23,5 @@ Steps for a PR that was reviewed before: after the contributor pushes fixes, and
 
 1. Check that the head is still the reviewed head. If it moved, go back to "Choosing what to read" first, since an approval would cover code nobody read
 2. If the maintainer already approved, compare the approval's `commit_id` (step 1 of "Choosing what to read") with the head. GitHub keeps the approval after new pushes here. If they differ, compare the PR's changes at both commits (`git fetch origin <sha>`, then `git diff $(git merge-base origin/main <sha>) <sha> | git patch-id --stable` for each). The same patch-id means only a rebase happened and the approval still holds. Otherwise re-review the new commits and ask the maintainer to approve again
-3. After the maintainer merges, check that `Update_Examples_Gallery` ran and that the bot's commit added the entry as expected, and tell the user in 2-3 lines what changed in the project (behavior, affected simulations and book chapters)
+3. If the PR still has no type label, add it now that its `PR description has evidence` check has passed (step 4 of "Understanding the PR" in `SKILL.md`)
+4. After the maintainer merges, check that `Update_Examples_Gallery` ran and that the bot's commit added the entry as expected, and tell the user in 2-3 lines what changed in the project (behavior, affected simulations and book chapters)
