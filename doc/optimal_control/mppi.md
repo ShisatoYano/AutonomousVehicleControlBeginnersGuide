@@ -101,12 +101,18 @@ The simulation [`mppi_path_tracking`](/src/simulations/path_tracking/mppi_path_t
 
 | | MPC | MPPI |
 |---|---|---|
-| Average distance to the course | 0.13 m | 0.16 m |
+| Average distance to the course | 0.13 m | 0.15 m |
 | Largest distance to the course | 1.0 m | 1.3 m |
 | Step-to-step change of the steering | 0.108 rad | 0.064 rad |
 | Computation per step in this project | about 10 ms | about 1 s |
 
 (The distance is from the rear axle to the nearest course point; the step-to-step change is the root mean square of the difference between consecutive steering angles. The times depend on the machine: 7 ms and 0.8 s in our run for this table; the Limits of 10.3 and of this section give the numbers of other runs.)
+
+```{figure} figures/mpc_vs_mppi.svg
+:alt: Two panels. Top, the course and the paths driven with MPC and with MPPI, both close to the course and farthest from it in the sharp curves. Bottom, the steering angle over 25 seconds of both controllers, where MPC changes more abruptly from step to step than MPPI.
+
+The two simulations on the same course: the driven paths (top) and the steering angle $\delta$ (bottom), measured as in the table.
+```
 
 MPC tracks the course a little more closely, since the solver finds the minimum of the cost instead of an average around it. MPPI steers more smoothly, thanks to its moving average, and the noise of the samples hardly shows. The difference in computation comes from the implementation more than from the methods: the solver of MPC is compiled code, while the rollouts of MPPI run in Python loops here (see Limits).
 
@@ -138,11 +144,11 @@ The sampling (1), the rollouts and costs (2), and the update (4) are in `update(
 
 ## Experiments
 
-Change the parameters of `MppiController` in `mppi_path_tracking.py` and compare the distance from the vehicle to the course, and how much the steering angle changes from one step to the next. With the settings above, the distance is 0.16 m on average and 1.3 m at most.
+Change the parameters of `MppiController` in `mppi_path_tracking.py` and compare the distance from the vehicle to the course, and how much the steering angle changes from one step to the next. With the settings above, the distance is 0.15 m on average and 1.3 m at most.
 
 | Change | Average distance | Largest distance | Step-to-step change of the steering |
 |---|---|---|---|
-| None | 0.16 m | 1.3 m | 0.064 rad |
+| None | 0.15 m | 1.3 m | 0.064 rad |
 | Fewer samples, $M = 50$ | 0.36 m | 2.3 m | 0.110 rad |
 | Low temperature, $\lambda = 5$ | 0.18 m | 0.8 m | 0.146 rad |
 | High temperature, $\lambda = 500$ | 0.42 m | 2.0 m | 0.034 rad |
