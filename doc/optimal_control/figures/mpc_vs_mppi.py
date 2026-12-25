@@ -36,7 +36,7 @@ COLORS = {"MPC": style.VEHICLE, "MPPI": style.ESTIMATE}
 
 fig, (path_ax, steer_ax) = plt.subplots(2, 1, figsize=(6.4, 7.6), height_ratios=(1.6, 1.0),
                                         layout="constrained")
-fig.suptitle("MPC vs MPPI path tracking: same course, same cost weights")
+fig.suptitle("MPC vs MPPI path tracking: same course, same error weights")
 
 path_ax.plot(course[:, 0], course[:, 1], "--", color=style.COURSE, label="course")
 for label, (path, _) in RUNS.items():
