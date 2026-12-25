@@ -19,7 +19,7 @@ import numpy as np
 import pytest
 
 # Rewrite the shared checks' asserts, so a failure shows the measured values
-pytest.register_assert_rewrite("path_tracking_checks", "path_planning_checks")
+pytest.register_assert_rewrite("path_tracking_checks", "path_planning_checks", "mapping_checks")
 
 
 @pytest.fixture(autouse=True)
