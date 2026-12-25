@@ -1,6 +1,6 @@
 # 8.3 Replanning: D*
 
-D* (Dynamic A*) path planning explained, with its equations and a Python simulation: how a backward search repairs a grid path after a new obstacle appears. After this section, you can follow a cost increase through LOWER and RAISE states, explain why repair must process OPEN in key order, and say why this implementation does more work in the simulation than a new search.
+D* (Dynamic A*) path planning explained, with its equations and a Python simulation: how a backward search repairs a grid path after a new obstacle appears. After this section, you can follow a cost increase through LOWER and RAISE states, explain the key order used by the original D* repair, and say why this implementation does more work in the simulation than a new search.
 
 ## Problem and intuition
 
@@ -62,7 +62,7 @@ q_\mathrm{new}(n) & \text{if } n \text{ is NEW} \\
 \tag{3}
 \end{equation*}
 
-It then sets $q(n) \leftarrow q_\mathrm{new}(n)$, tags the cell OPEN and adds an entry to the priority queue. Thus $k$ remembers the smallest cost associated with the cell since it was put on OPEN: an OPEN cell keeps its smaller key, and a CLOSED cell that is opened again compares its old cost with its new one. Older queue entries are harmless because `_process_state()` skips an entry unless its cell is still tagged OPEN.
+It then sets $q(n) \leftarrow q_\mathrm{new}(n)$, tags the cell OPEN and adds an entry to the priority queue. Thus $k$ remembers the smallest cost associated with the cell since it was put on OPEN: an OPEN cell keeps its smaller key, and a CLOSED cell that is opened again compares its old cost with its new one. `_process_state()` checks only whether the popped entry's cell is currently tagged OPEN; it does not check whether the entry holds the cell's current priority. A cell that was CLOSED and then opened again can therefore be popped through an older, lower-priority entry before the cell with the smallest current $k$. In the measured replanning run below, this happens on 56 pops, with the popped $k$ as much as 11.59 cells above the smallest $k$ then on OPEN; the returned path still costs 88.69 cells.
 
 ### LOWER and RAISE states
 
@@ -86,13 +86,13 @@ $$
 
 where $h_v(n)$ is the Euclidean distance from $n$ to the vehicle's cell, multiplied by `heuristic_weight` (1 by default), in cells. The search runs backward from the goal, so this **focused D*** order aims the wave at the vehicle. The search stops when the start is CLOSED instead of filling the map.
 
-Repair mixes RAISE and LOWER states. Their tests compare neighboring costs with $k_\mathrm{old}$, so states must leave OPEN in increasing $k$ order for those thresholds to mean that all smaller keys have been handled. Before repair, `replan()` rebuilds the queue with the pair
+The original D* repair [1] mixes RAISE and LOWER states. Its tests compare neighboring costs with $k_\mathrm{old}$, so it requires states to leave OPEN in increasing $k$ order for those thresholds to mean that all smaller keys have been handled. Before repair, `replan()` attempts to give this implementation that order by rebuilding the queue with the pair
 
 $$
 \bigl(k(n), h_v(n)\bigr), \tag{5}
 $$
 
-so $k$ decides the order and distance to the vehicle only breaks a tie between equal keys. Using (4) during repair can take a state with a larger $k$ before a state with a smaller $k$ and break the RAISE/LOWER propagation; [#517](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/issues/517) records the correction to this order.
+so $k$ decides the order and distance to the vehicle only breaks a tie between equal keys. Using (4) for the original D* repair can take a state with a larger $k$ before a state with a smaller $k$ and break its RAISE/LOWER propagation; [#517](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/issues/517) records the correction to the intended order. As the stale-entry behavior above shows, this implementation does not always achieve strict $k$ order. Strict $k$ order is not a rule for every D* variant: Focussed D* [2] uses a heuristic to focus repairs as well as the first search.
 
 ## Algorithm
 
@@ -116,29 +116,32 @@ update_obstacles(new obstacle cells)
 replan(current vehicle cell; use the original start if none is given)
 1. Set the heuristic target to the current vehicle cell.
 2. Collect every cell tagged OPEN and rebuild the queue in (k, h_v) order. (5)
-3. Process states as LOWER or RAISE until OPEN is empty.
+3. Pop entries until finding one whose cell is still OPEN, process that cell
+   as LOWER or RAISE, and repeat until OPEN is empty. An entry's saved
+   priority is not checked against the cell's current k.
 4. Record the states processed during step 3.
 5. If q(current) is infinite, return an empty path. Otherwise follow parent
    pointers from the current cell to the goal and return that path.
 ```
 
-The first search and repair use the same `_process_state()` operation. What changes is the queue order and the stopping rule.
+The first search and repair use the same `_process_state()` operation. What changes is the intended queue order and the stopping rule; stale entries can violate the intended current-$k$ order during replanning.
 
 ## Limits
 
-- **This implementation does not save work in the simulation.** D* is meant to reuse the earlier cost map, but `replan()` processes 9506 states here, while a new default-heuristic search on the changed map from the same vehicle cell processes 1052. Both paths cost 88.69 cells. There are two reasons: repair empties the whole OPEN list instead of stopping when the vehicle's cell is settled, and (5) gives $k$ priority while the heuristic only breaks ties. The repair therefore spreads into cells that the focused first-search order (4) never reached.
+- **This implementation does not save work with the default heuristic in the simulation.** D* is meant to reuse the earlier cost map, but `replan()` processes 9506 states here, while a new default-heuristic search on the changed map from the same vehicle cell processes 1052. Both paths cost 88.69 cells. Most of those 9506 states are not repair caused by the new obstacle: calling `replan()` without `update_obstacles()` still processes 8757 states. Draining OPEN continues the unfinished first search over the whole map, including cells that the focused order (4) had not reached. The comparison also depends on `heuristic_weight`: at its default value 1, the first search processes only 2043 states; with the weight set to 0 for both planners, the first search processes 7767 states, `replan()` processes 4950, and a new search processes 6169.
+- **The code differs from the 1994 algorithm around changed costs and stopping.** In the paper [1], a cost change puts the affected state back on OPEN, and processing stops once $k_\min \geq q(n_v)$ for the robot's state $n_v$. This code's `update_obstacles()` also sets the costs of children whose parent is newly occupied directly to infinity, and `replan()` drains OPEN. Its queue also has the stale-entry behavior measured above instead of maintaining strict $k$ order.
 - **Only added obstacles are handled.** `update_obstacles()` changes free cells to occupied cells. It has no operation for removing an obstacle or lowering a move cost.
 - **Diagonal moves can cut a corner.** Equation (1) checks only the two end cells. A diagonal move can pass between two occupied cells that touch at a corner.
 - **The grid path has sharp turns.** Its directions change in 45° steps, with no vehicle heading or turning radius. The simulation fits a cubic spline through selected path cells and follows it with Pure Pursuit; that smoothing is not part of D*.
 - **A cut-off goal gives no path.** If new obstacles separate the vehicle from the goal, the repaired cost at the vehicle remains infinite and path extraction returns an empty list.
 
 ```{figure} figures/dstar_repair.svg
-:alt: Two copies of the D* simulation map after a new obstacle appears. The left panel shows orange processed cells covering most of the map during repair. The right panel shows a much narrower orange band processed by a new focused search. Both blue paths go from the vehicle's current cell to the goal around the new obstacle and have the same cost.
+:alt: Two copies of the D* simulation map after a new obstacle appears. The left panel shows orange processed cells covering most of the map during replan, largely because the first search continues. The right panel shows a much narrower orange band processed by a new focused search. Both blue paths go from the vehicle's current cell to the goal around the new obstacle and have the same cost.
 
-The changed map from `dstar_path_planning.py`, with 0.5 m cells, the vehicle at the simulation's detection cell (dot), and the goal (star). Orange marks cells processed at least once. The panel counts are successful removals from OPEN, so a cell opened again is counted again. `replan()` processes 9506 states; a new `DStarPathPlanner` with the default heuristic processes 1052. Both paths cost 88.69 cells with (1).
+The changed map from `dstar_path_planning.py`, with 0.5 m cells, `heuristic_weight` 1, the vehicle at the simulation's detection cell (dot), and the goal (star). Orange marks only free cells processed at least once; the panel counts are successful removals from OPEN and also include occupied and clearance cells, so a cell opened again is counted again. Most of the left panel is continued first-search work rather than repair of the new obstacle: `replan()` processes 9506 states, and it processes 8757 even without `update_obstacles()`. A new `DStarPathPlanner` on the changed map processes 1052. Both paths cost 88.69 cells with (1).
 ```
 
-Stopping earlier would remove one source of extra work, but it would not change the second one: correct repair still uses the less focused $k$-first order.
+Stopping earlier would remove one source of extra work, but it would not change the intended queue order of this implementation: its original-D* repair gives $k$ priority and uses the heuristic only to break ties. Focussed D* [2] is a different algorithm that also applies heuristic focus during repair.
 
 ## Check your understanding
 
@@ -150,11 +153,11 @@ Stopping earlier would remove one source of extra work, but it would not change 
 
    </details>
 
-2. Why can the initial search use $k+h_v$ while repair must put $k$ first?
+2. Why does the original D* repair put $k$ first, while this implementation's initial search can use $k+h_v$?
 
    <details><summary>Answer</summary>
 
-   The initial search contains only LOWER propagation, so the distance term can focus it toward the vehicle. Repair mixes LOWER and RAISE states whose conditions use $k_\mathrm{old}$ as a threshold. Processing them in increasing $k$ order makes those comparisons valid; $h_v$ can only decide between equal keys.
+   The initial search contains only LOWER propagation, so the distance term can focus it toward the vehicle. The original D* repair [1] mixes LOWER and RAISE states whose conditions use $k_\mathrm{old}$ as a threshold, so it requires increasing $k$ order. This implementation tries to use $h_v$ only between equal keys during repair, although stale entries keep it from achieving strict $k$ order. Other variants need not use this order: Focussed D* [2] also uses a heuristic during repair.
 
    </details>
 
@@ -162,7 +165,7 @@ Stopping earlier would remove one source of extra work, but it would not change 
 
    <details><summary>Answer</summary>
 
-   This `replan()` drains OPEN instead of stopping when the vehicle's cell is settled. It also processes by $k$, with distance only as a tie-breaker, while the new search uses $k+h_v$ and stops at the vehicle cell. On this map, repair therefore spreads much farther than the focused new search.
+   This `replan()` drains OPEN instead of stopping when the vehicle's cell is settled. Its queue is intended to put $k$ first, with distance only as a tie-breaker, while the new search uses $k+h_v$ and stops at the vehicle cell. On this map, replanning therefore spreads much farther than the focused new search.
 
    </details>
 
@@ -172,5 +175,6 @@ This section has its theory. The code walkthrough, experiments and exercises are
 
 ## References
 
-1. A. Stentz, "Optimal and Efficient Path Planning for Partially-Known Environments", Proceedings of the IEEE International Conference on Robotics and Automation (ICRA), vol. 4, pp. 3310–3317, 1994. The original D* algorithm implemented by the repository. [PDF](https://publications.ri.cmu.edu/storage/publications/pub_files/pub1/stentz_anthony__tony__1994_1/stentz_anthony__tony__1994_1.pdf)
-2. S. Koenig and M. Likhachev, "D* Lite", Proceedings of the Eighteenth National Conference on Artificial Intelligence (AAAI), pp. 476–483, 2002. Later related work; D* Lite is algorithmically different from the original D* used here. [PDF](https://aaai.org/Papers/AAAI/2002/AAAI02-072.pdf)
+1. A. Stentz, "Optimal and Efficient Path Planning for Partially-Known Environments", Proceedings of the IEEE International Conference on Robotics and Automation (ICRA), vol. 4, pp. 3310–3317, 1994. The original D* algorithm on which the repository implementation is based. [PDF](https://publications.ri.cmu.edu/storage/publications/pub_files/pub1/stentz_anthony__tony__1994_1/stentz_anthony__tony__1994_1.pdf)
+2. A. Stentz, "The Focussed D* Algorithm for Real-Time Replanning", Proceedings of the Fourteenth International Joint Conference on Artificial Intelligence (IJCAI), pp. 1662–1668, 1995. [PDF](https://www.ijcai.org/Proceedings/95-2/Papers/082.pdf)
+3. S. Koenig and M. Likhachev, "D* Lite", Proceedings of the Eighteenth National Conference on Artificial Intelligence (AAAI), pp. 476–483, 2002. Later related work; D* Lite is algorithmically different from the original D* used here. [PDF](https://aaai.org/Papers/AAAI/2002/AAAI02-072.pdf)

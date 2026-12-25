@@ -1,7 +1,7 @@
 """
 dstar_repair.py
 
-Cells processed by D* repair and by a new search on the changed map in the
+Cells processed by replan() and by a new search on the changed map in the
 scenario of dstar_path_planning.py. Both searches start at the vehicle's cell
 when the obstacle is detected and use the repository's DStarPathPlanner.
 
@@ -27,7 +27,7 @@ COMPONENT_FOLDERS = (
 for folder in COMPONENT_FOLDERS:
     sys.path.append(str(COMPONENTS / folder))
 from binary_occupancy_grid import BinaryOccupancyGrid
-from dstar_path_planner import DStarPathPlanner
+from dstar_path_planner import DStarPathPlanner, _Tag
 from min_max import MinMax
 from obstacle import Obstacle
 from obstacle_list import ObstacleList
@@ -40,6 +40,8 @@ CLEARANCE = 1.5  # margin added around the static obstacles [m]
 START, GOAL = (0, 0), (50, -10)  # [m]
 DYNAMIC_HALF_WIDTH = 1.5  # [m]
 DYNAMIC_HALF_HEIGHT = 5.0  # [m]
+# Equivalent path costs can differ slightly when their float sums use another order.
+KEY_TOLERANCE = 1e-9
 
 
 def obstacle_cells(planner: DStarPathPlanner, center_x: float,
@@ -65,6 +67,36 @@ def path_cost(path: list[tuple[int, int]]) -> float:
         1.414 if abs(x_2 - x_1) + abs(y_2 - y_1) == 2 else 1.0
         for (x_1, y_1), (x_2, y_2) in zip(path, path[1:])
     )
+
+
+def measured_replan(
+        planner: DStarPathPlanner,
+        current: tuple[int, int],
+) -> tuple[list[tuple[int, int]], int, float]:
+    """Replan and measure pops that do not use the smallest current OPEN key."""
+
+    original_process_state = planner._process_state
+    out_of_order_pops = 0
+    largest_key_excess = 0.0
+
+    def process_state() -> float:
+        nonlocal out_of_order_pops, largest_key_excess
+        open_keys = planner.k[planner.tag == _Tag.OPEN]
+        smallest_key = float(np.min(open_keys)) if open_keys.size else -1.0
+        popped_key = original_process_state()
+        if popped_key != -1 and popped_key > smallest_key + KEY_TOLERANCE:
+            out_of_order_pops += 1
+            largest_key_excess = max(
+                largest_key_excess, popped_key - smallest_key
+            )
+        return popped_key
+
+    planner._process_state = process_state
+    try:
+        path = planner.replan(current_pos_idx=current)
+    finally:
+        planner._process_state = original_process_state
+    return path, out_of_order_pops, largest_key_excess
 
 
 def draw(ax: plt.Axes, grid: np.ndarray, processed: list[tuple[int, int]],
@@ -122,6 +154,7 @@ with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.Stri
     occupancy_grid.save_map()
 
     planner = DStarPathPlanner(START, GOAL, map_path, x_lim=X_LIM, y_lim=Y_LIM)
+    default_initial_processed = len(planner.explored_nodes)
     initial_path = list(planner.path)
     block_index = len(initial_path) * 4 // 10
     block_column, block_row = initial_path[block_index]
@@ -133,7 +166,9 @@ with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.Stri
     current_row_column = (current_row, current_column)
 
     planner.update_obstacles(new_obstacle)
-    repair_path = planner.replan(current_pos_idx=current_row_column)
+    repair_path, out_of_order_pops, largest_key_excess = measured_replan(
+        planner, current_row_column
+    )
     repair_processed = list(planner.replan_explored_nodes)
     changed_grid = planner.grid.copy()
 
@@ -149,16 +184,43 @@ with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.Stri
     new_path = list(new_planner.path)
     new_processed = list(new_planner.explored_nodes)
 
+    no_update_planner = DStarPathPlanner(
+        START, GOAL, map_path, x_lim=X_LIM, y_lim=Y_LIM
+    )
+    no_update_planner.replan(current_pos_idx=current_row_column)
+    no_update_processed = len(no_update_planner.replan_explored_nodes)
+
+    zero_planner = DStarPathPlanner(
+        START, GOAL, map_path, x_lim=X_LIM, y_lim=Y_LIM, heuristic_weight=0
+    )
+    zero_initial_processed = len(zero_planner.explored_nodes)
+    zero_planner.update_obstacles(new_obstacle)
+    zero_planner.replan(current_pos_idx=current_row_column)
+    zero_replan_processed = len(zero_planner.replan_explored_nodes)
+
+    zero_new_planner = DStarPathPlanner(
+        current_world, GOAL, changed_map_path, x_lim=X_LIM, y_lim=Y_LIM,
+        heuristic_weight=0,
+    )
+    zero_new_processed = len(zero_new_planner.explored_nodes)
+
 REPAIR_PROCESSED = len(repair_processed)
 NEW_PROCESSED = len(new_processed)
 REPAIR_COST = path_cost(repair_path)
 NEW_COST = path_cost(new_path)
+DEFAULT_INITIAL_PROCESSED = default_initial_processed
+OUT_OF_ORDER_POPS = out_of_order_pops
+LARGEST_KEY_EXCESS = largest_key_excess
+NO_UPDATE_PROCESSED = no_update_processed
+ZERO_INITIAL_PROCESSED = zero_initial_processed
+ZERO_REPLAN_PROCESSED = zero_replan_processed
+ZERO_NEW_PROCESSED = zero_new_processed
 
 fig, axes = plt.subplots(1, 2, figsize=(9.0, 3.9), sharey=True)
 current_column_row = (current_column, current_row)
 draw(
     axes[0], changed_grid, repair_processed, repair_path, current_column_row,
-    f"Repair: {REPAIR_PROCESSED} processed, cost {REPAIR_COST:.2f} cells",
+    f"replan(): {REPAIR_PROCESSED} processed, cost {REPAIR_COST:.2f} cells",
 )
 draw(
     axes[1], changed_grid, new_processed, new_path, current_column_row,
@@ -168,5 +230,22 @@ axes[0].set_ylabel("y [m]")
 fig.tight_layout()
 
 if __name__ == "__main__":
-    print(f"repair:     {REPAIR_PROCESSED} processed, cost {REPAIR_COST:.2f} cells")
-    print(f"new search: {NEW_PROCESSED} processed, cost {NEW_COST:.2f} cells")
+    print(
+        f"default initial search: {DEFAULT_INITIAL_PROCESSED} processed"
+    )
+    print(
+        f"replan after update:    {REPAIR_PROCESSED} processed, "
+        f"cost {REPAIR_COST:.2f} cells"
+    )
+    print(
+        f"out-of-order pops:      {OUT_OF_ORDER_POPS}, "
+        f"largest k excess {LARGEST_KEY_EXCESS:.2f} cells"
+    )
+    print(f"replan without update:  {NO_UPDATE_PROCESSED} processed")
+    print(
+        f"new default search:     {NEW_PROCESSED} processed, "
+        f"cost {NEW_COST:.2f} cells"
+    )
+    print(f"weight 0 initial:       {ZERO_INITIAL_PROCESSED} processed")
+    print(f"weight 0 replan:        {ZERO_REPLAN_PROCESSED} processed")
+    print(f"weight 0 new search:    {ZERO_NEW_PROCESSED} processed")
