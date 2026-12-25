@@ -318,4 +318,10 @@ Code: [src/simulations/course/cubic_spline](/src/simulations/course/cubic_spline
 ![Cubic Spline Course](../src/simulations/course/cubic_spline/cubic_spline_1d.png)  
 ![Cubic Spline Course](../src/simulations/course/cubic_spline/cubic_spline_2d.png)  
 ![Cubic Spline Course](../src/simulations/course/cubic_spline/cubic_spline_curvature.png)  
-![Cubic Spline Course](../src/simulations/course/cubic_spline/cubic_spline_yaw_angle.png)
+![Cubic Spline Course](../src/simulations/course/cubic_spline/cubic_spline_yaw_angle.png)  
+
+### Course of Lines and Arcs
+Builds a course of straight lines and circular arcs and plots its curvature, which jumps at every joint  
+Author: Pham Tran Gia Hung  
+Code: [src/simulations/course/line_arc](/src/simulations/course/line_arc)  
+![Course of Lines and Arcs](../src/simulations/course/line_arc/line_arc_course.png)
