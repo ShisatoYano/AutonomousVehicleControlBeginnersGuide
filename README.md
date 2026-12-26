@@ -7,6 +7,8 @@
 
 **[Read the book](https://shisatoyano.github.io/AutonomousVehicleControlBeginnersGuide/)** · **[See all simulations](/doc/EXAMPLES.md)** · **[Quick Start](#quick-start)**
 
+New book chapters and algorithms are listed in the [releases](https://github.com/ShisatoYano/AutonomousVehicleControlBeginnersGuide/releases). To get notified, click **Watch → Custom → Releases** at the top of this page.
+
 <!-- The same demos as doc/banner.py, which draws the banner of the book's front page from them -->
 <table>
   <tr>
