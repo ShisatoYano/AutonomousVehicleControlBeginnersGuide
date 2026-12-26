@@ -24,6 +24,8 @@ class LineArcCourse(CubicSplineCourse):
     """
     Course made of straight lines and circular arcs.
     Its curvature jumps where a line meets an arc.
+    It subclasses CubicSplineCourse to reuse its course access and drawing
+    methods, and only replaces how the course points are generated.
     """
 
     def __init__(self, segments: list[tuple[float, float]], target_speed_kmph: float,
@@ -35,7 +37,7 @@ class LineArcCourse(CubicSplineCourse):
                   positive for a left turn and negative for a right turn
         target_speed_kmph: Target speed[km/h] driving on generated course
         start_x_m, start_y_m, start_yaw_rad: Pose where the course starts
-        resolution: Distance between 2 points
+        resolution: Distance[m] between 2 points
         color: Color of drawing course points
         """
 
