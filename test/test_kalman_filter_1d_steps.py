@@ -67,3 +67,15 @@ def test_observed_position_also_corrects_speed() -> None:
 
     assert state == pytest.approx(np.array([[1.5], [0.75]]))
     assert covariance == pytest.approx(np.array([[1.0, 0.5], [0.5, 0.75]]))
+
+
+def test_input_noise_adds_to_predicted_covariance() -> None:
+    motion_model = MotionModel(interval_sec=0.5, input_noise_variance=64.0)
+
+    # F = [[1, 0.5], [0, 1]], so the identity covariance becomes F × F^T = [[1.25, 0.5], [0.5, 1]].
+    # G = [[0.5²/2], [0.5]] = [[0.125], [0.5]] turns acceleration into position and speed,
+    # so the acceleration noise adds
+    # G × 64 × G^T = 64 × [[0.015625, 0.0625], [0.0625, 0.25]] = [[1, 4], [4, 16]].
+    assert motion_model.calculate_covariance(np.eye(2)) == pytest.approx(
+        np.array([[2.25, 4.5], [4.5, 17.0]])
+    )
