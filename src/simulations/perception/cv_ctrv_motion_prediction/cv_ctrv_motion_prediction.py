@@ -163,6 +163,8 @@ class MotionPredictionScene:
                 np.concatenate((path_start_y_m, ctrv_y_m)),
                 color=color,
                 linestyle="-",
+                linewidth=3,
+                alpha=0.4,
                 zorder=2,
             )
             name_label = axes.text(
@@ -177,7 +179,15 @@ class MotionPredictionScene:
 
         legend_handles = (
             Line2D([0], [0], color="0.35", linestyle="--", label="CV"),
-            Line2D([0], [0], color="0.35", linestyle="-", label="CTRV"),
+            Line2D(
+                [0],
+                [0],
+                color="0.35",
+                linestyle="-",
+                linewidth=3,
+                alpha=0.4,
+                label="CTRV",
+            ),
             Line2D([0], [0], color="0.35", alpha=0.5, label="True path"),
         )
         legend = axes.legend(handles=legend_handles, loc="upper right", fontsize=8)

@@ -23,7 +23,9 @@ class RearWheelFeedbackController:
     Here v is signed speed [m/s], kappa is course curvature [1/m], e is lateral
     error [m], theta_e is heading error [rad], omega is yaw rate [rad/s], L is
     wheelbase [m], and delta is steering angle [rad].
-    Signs: e > 0 and theta_e > 0 to the left of the course, kappa > 0 where the course turns left, v < 0 when driving backward.
+    Signs: e > 0 when the rear axle is on the left of the course, theta_e > 0
+    when the vehicle points to the left of it, kappa > 0 where the course turns
+    left, and v < 0 when driving backward.
     (3) holds for 1 - kappa e > 0, that is for a vehicle near the course (Limits
     of section 4.4); the code doesn't guard it.
     The code uses sin(theta_e) / theta_e = 1 at theta_e = 0.

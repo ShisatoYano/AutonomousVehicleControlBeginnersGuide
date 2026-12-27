@@ -78,3 +78,18 @@ def test_jacobian_G_matches_numerical_derivative(heading: float, time_s: float) 
     jG_num = _numerical_jacobian_G(state, u, time_s)
 
     np.testing.assert_allclose(jG_analytic, jG_num, rtol=0, atol=1e-6)
+
+
+def test_update_with_known_kalman_gain() -> None:
+    # Only the GNSS update acts: no input noise, no motion, P = I, R = diag(1, 4).
+    localizer = ExtendedKalmanFilterLocalizer(accel_noise=0.0, yaw_rate_noise=0.0,
+                                              obsrv_x_noise=1.0, obsrv_y_noise=2.0)
+    last_state = State()
+    gnss = np.array([[2.0], [5.0]])
+
+    est_state = localizer.update(last_state, 0.0, 0.0, 0.0, gnss)
+
+    # S = diag(1 + 1, 1 + 4) = diag(2, 5), so K = 1/2 for x and 1/5 for y.
+    assert est_state.flatten() == pytest.approx([1.0, 1.0, 0.0, 0.0])
+    # P - K S K^T: x: 1 - 1/2, y: 1 - 1/5; yaw and speed are not observed.
+    assert np.diag(localizer.cov_mat) == pytest.approx([0.5, 0.8, 1.0, 1.0])

@@ -119,6 +119,9 @@ With these symbols, the EKF prediction is $\bar{P}_t = F P_{t-1} F^\top + G Q G^
 | $h(n)$ | Heuristic: estimated cost from $n$ to the goal. Not the observation model $h(\mathbf{x})$ of [Estimation](#estimation) | cells |
 | $h^*(n)$ | True cost of the cheapest path from $n$ to the goal | cells |
 | $f(n)$ | Priority of $n$ in the search, $g(n) + w\,h(n)$ | cells |
+| $q(n)$ | Current cost from $n$ to the goal in D* | cells |
+| $k(n)$ | D* key: the smallest cost associated with $n$ since it was put on OPEN | cells |
+| $h_v(n)$ | Euclidean distance from $n$ to D*'s current vehicle focus cell, multiplied by `heuristic_weight` | cells |
 | $w$ | Weight of the heuristic in weighted A* | - |
 | $C$, $C^*$ | Cost of the path found, and of a shortest path | cells |
 | $\mathbf{p}_\mathrm{rand}$, $\mathbf{p}_\mathrm{nearest}$, $\mathbf{p}_\mathrm{new}$ | Sampled point, the node of the tree nearest to it, and the new node | m |

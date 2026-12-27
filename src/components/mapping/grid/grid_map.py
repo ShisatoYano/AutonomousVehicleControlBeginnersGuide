@@ -53,7 +53,8 @@ class GridMap:
         Return: index of 2d array, or None if the position is outside the map
         """
         
-        index = int(np.floor((pos - left_bottom_pos) / self.resolution_m))
+        # Add a tiny number before flooring, as in the cell count above: 0.3 / 0.1 is slightly less than 3 in floating point
+        index = int(np.floor((pos - left_bottom_pos) / self.resolution_m + 1e-9))
         if 0 <= index <= max_index: return index
         else: return None
 

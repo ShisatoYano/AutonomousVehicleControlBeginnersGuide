@@ -6,9 +6,10 @@ Author: Bruno DOKPOMIWA
 
 import sys
 import numpy as np
+import numpy.typing as npt
 import scipy.linalg as spl
 from pathlib import Path
-from math import sqrt
+from math import cos, sin, sqrt
 
 sys.path.append(str(Path(__file__).absolute().parent) + "/../../state")
 sys.path.append(str(Path(__file__).absolute().parent) + "/../../array")
@@ -31,24 +32,24 @@ class UnscentedKalmanFilterLocalizer:
         R                          covariance matrix of the observation noise (2x2)
         n = 4                      dimension of the state (DIM_NUM)
         X_i, i = 0, ..., 2n        sigma points (columns of a 4x9 array)
-        E_i                        input noise part of an augmented sigma point (2x1)
+        G                          Jacobian of the motion model with respect to u (4x2)
         W_m_i, W_c_i               weights of sigma point i for the mean and the covariance
 
-    The EKF linearizes the motion model with Jacobians. The UKF doesn't:
+    The EKF propagates the covariance of the state with a Jacobian of the
+    motion model. The UKF doesn't linearize the model for this:
     it picks 2n + 1 sigma points around the mean, passes each of them
     through the nonlinear model, and computes the mean and covariance
     of the results as weighted sums (the unscented transform).
 
     Each cycle has two steps.
         Predict: propagate sigma points of the last estimate with the motion model
-            x_a = [x_last; 0] (6x1),  P_a = [[P_last, 0], [0, Q]] (6x6)
-            X_a_i = sigma points of (x_a, P_a), split into the state part X_i (4x1)
-                    and the input noise part E_i (2x1)
-            X_pred_i = f(X_i, u + E_i)
+            X_i = sigma points of (x_last, P_last)
+            X_pred_i = f(X_i, u)
             x_pred = sum_i W_m_i X_pred_i
-            P_pred = sum_i W_c_i (X_pred_i - x_pred)(X_pred_i - x_pred)^T
-        Q enters P_pred only through E_i. The code currently uses n = 4 for the
-        sigma points and the weights, so every E_i is zero (#384).
+            P_pred = sum_i W_c_i (X_pred_i - x_pred)(X_pred_i - x_pred)^T + G Q G^T
+        f is linear in u, so the input noise adds G Q G^T to P_pred, as in
+        the EKF. G = df/du (see _jacobian_G()) is evaluated at the last
+        estimated yaw, which neglects the yaw uncertainty in this term.
         Update: correct the prediction with the GNSS observation
             X_i = sigma points of (x_pred, P_pred)
             Z_i = h(X_i)
@@ -152,9 +153,9 @@ class UnscentedKalmanFilterLocalizer:
           X_i     = x + gamma (sqrt(P))_i,  i = 1, ..., n
           X_(n+i) = x - gamma (sqrt(P))_i,  i = 1, ..., n
         (sqrt(P))_i is the i-th column of the matrix square root of P.
-        state: mean vector x (Dx1), the state (x, y, yaw, speed) or the augmented state
-        cov: covariance matrix P of state (DxD)
-        Return: array of sigma points (D x 9), one sigma point in each column
+        state: mean vector x (4x1), the state (x, y, yaw, speed)
+        cov: covariance matrix P of state (4x4)
+        Return: array of sigma points (4 x 9), one sigma point in each column
         """
         
         # X_0 = x
@@ -187,11 +188,12 @@ class UnscentedKalmanFilterLocalizer:
     
     def _predict_state_covariance(self, pred_state, pred_sigmas):
         """
-        Private function to predict state covariance
-        P_pred = sum_i W_c_i (X_pred_i - x_pred)(X_pred_i - x_pred)^T
+        Private function to predict state covariance from the sigma points
+        sum_i W_c_i (X_pred_i - x_pred)(X_pred_i - x_pred)^T
+        This is P_pred without the input noise term G Q G^T.
         pred_state: predicted state vector x_pred (4x1)
         pred_sigmas: array of motion predicted sigma points X_pred (4 x 9)
-        Return: predicted state covariance matrix P_pred (4x4)
+        Return: covariance matrix of the propagated sigma points (4x4)
         """
         
         diff = pred_sigmas - pred_state
@@ -199,6 +201,22 @@ class UnscentedKalmanFilterLocalizer:
         for i in range(pred_sigmas.shape[1]):
             pred_cov = pred_cov + self.COV_WEIGHTS[0, i] * diff[:, i:i+1] @ diff[:, i:i+1].T
         return pred_cov
+    
+    def _jacobian_G(self, yaw_rad: float, time_s: float) -> npt.NDArray[np.float64]:
+        """
+        Private function to calculate jacobian G
+        G = df/du: partial derivatives of the motion model f(x, u) with
+        respect to the input u = [accel, yaw rate]^T. It maps the input noise
+        into the state space. G is matrix B in State.motion_model().
+        yaw_rad: Yaw angle of the last estimate[rad]
+        time_s: Simulation interval time[sec]
+        Return: Jacobian G (4x2)
+        """
+        
+        return np.array([[cos(yaw_rad) * time_s**2 / 2, 0],
+                         [sin(yaw_rad) * time_s**2 / 2, 0],
+                         [0, time_s],
+                         [time_s, 0]])
     
     def _observation_model(self, state):
         """
@@ -284,41 +302,22 @@ class UnscentedKalmanFilterLocalizer:
         input_noise = np.sqrt(self.INPUT_NOISE_VAR_MAT) @ np.random.randn(2, 1)
         next_input = input_org + input_noise
         
-        # augment state with input noise for sigma point generation
-        # create augmented state [x, y, yaw, speed, accel_noise, yaw_rate_noise]
-        # x_a = [x_last; 0] (6x1),  P_a = [[P_last, 0], [0, Q]] (6x6)
-        # so that the sigma points also carry the input noise
-        aug_state = np.vstack((last_state, np.zeros((2, 1))))
-        aug_cov = np.block([[self.cov_mat, np.zeros((4, 2))],
-                            [np.zeros((2, 4)), self.INPUT_NOISE_VAR_MAT]])
-        
-        # generate sigma points from augmented state (6 x 9)
-        # Note: _generate_sigma_points() and the weights use n = DIM_NUM = 4,
-        # so only the first 4 columns of sqrt(P_a) are used. Their last two rows
-        # are zero, so input_noise_sigmas below are all zero (see issue #384).
-        # In Wan & van der Merwe (2000), n in lambda and in the weights is the
-        # dimension of the augmented state (6 here, giving 2n + 1 = 13 sigma
-        # points), so using 4 is why the input noise Q never reaches P_pred.
-        aug_sigmas = self._generate_sigma_points(aug_state, aug_cov)
-        
-        # extract state and input noise from augmented sigma points
-        state_sigmas = aug_sigmas[:4, :]
-        input_noise_sigmas = aug_sigmas[4:, :]
-        
-        # predict motion of sigma points with input noise
-        # X_pred_i = f(X_i, u + noise_i)
-        pred_sigmas = np.zeros((4, aug_sigmas.shape[1]))
-        for i in range(aug_sigmas.shape[1]):
-            input_with_noise = next_input + input_noise_sigmas[:, i:i+1]
-            pred_sigmas[:, i:i+1] = State.motion_model(state_sigmas[:, i:i+1], input_with_noise, time_s)
+        # predict motion of sigma points of the last estimate
+        # X_i = sigma points of (x_last, P_last),  X_pred_i = f(X_i, u)
+        state_sigmas = self._generate_sigma_points(last_state, self.cov_mat)
+        pred_sigmas = self._predict_sigmas_motion(state_sigmas, next_input, time_s)
         
         # compute predicted state mean
         # x_pred = sum_i W_m_i X_pred_i
         pred_state = (self.STATE_WEIGHTS @ pred_sigmas.T).T
         
         # compute predicted state covariance
-        # P_pred = sum_i W_c_i (X_pred_i - x_pred)(X_pred_i - x_pred)^T
+        # P_pred = sum_i W_c_i (X_pred_i - x_pred)(X_pred_i - x_pred)^T + G Q G^T
+        # The first term propagates the last uncertainty through the motion
+        # model, the second term adds the uncertainty of the input noise.
+        jG = self._jacobian_G(last_state[2, 0], time_s)
         pred_cov = self._predict_state_covariance(pred_state, pred_sigmas)
+        pred_cov = pred_cov + jG @ self.INPUT_NOISE_VAR_MAT @ jG.T
         
         # predict observation - generate new sigma points from predicted state and covariance
         # X_i = sigma points of (x_pred, P_pred),  Z_i = h(X_i)

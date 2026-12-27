@@ -250,6 +250,26 @@ class InformedRrtStarPathPlanner:
             )
         
 
+    def _update_descendant_costs(self, nodes: list[tuple[float, float]], parent: dict[int, int | None],
+                                 cost: dict[int, float], node_idx: int) -> None:
+        """
+        Update the costs of all descendants of a node after rewiring.
+
+        Rewiring lowers the cost of one node, and every node behind it gets
+        cheaper by the same amount. The goal can be one of them, and its cost
+        is the c_best that sets the size of the informed ellipse.
+
+        Args:
+            nodes: (x, y) tuples of all the nodes in world coordinates [m].
+            parent: Parent index of each node index, None for the start.
+            cost: Cost from the start to each node index [m], updated in place.
+            node_idx: Index of the node whose cost changed.
+        """
+        for child_idx, parent_idx in parent.items():
+            if parent_idx == node_idx:
+                cost[child_idx] = cost[node_idx] + np.linalg.norm(np.array(nodes[child_idx]) - np.array(nodes[node_idx]))
+                self._update_descendant_costs(nodes, parent, cost, child_idx)
+
     def search(self):
         nodes = [self.start]
         parent = {0: None} 
@@ -319,6 +339,7 @@ class InformedRrtStarPathPlanner:
                             parent[near_idx] = new_idx
                             cost[near_idx] = new_cost
                             self.tree_edges.append((new_node, near_node))
+                            self._update_descendant_costs(nodes, parent, cost, near_idx)
 
                 # Check if goal is reached
                 dist_to_goal = np.linalg.norm(np.array(new_node) - np.array(self.goal))

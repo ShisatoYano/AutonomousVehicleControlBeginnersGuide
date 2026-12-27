@@ -1,13 +1,14 @@
 """
 Unit test of ParticleFilterLocalizer
 
-Author: Adam Amzar
+Author: Adam Amzar , Gauransh Kumar Verma
 """
 
 import sys
 import numpy as np
 import pytest
 from pathlib import Path
+
 
 sys.path.append(str(Path(__file__).absolute().parent) + "/../src/components/localization/particle_filter")
 from particle_filter_localizer import ParticleFilterLocalizer
@@ -127,3 +128,73 @@ def test_stratified_kth_particle_interval_overlaps_kth_stratum():
             stratum_high = (k + 1) / NUM_PARTICLES
             assert interval_low < stratum_high
             assert interval_high >= stratum_low
+
+
+def test_compute_weights_from_gnss_observation():
+    localizer = ParticleFilterLocalizer(
+        num_particles=2, obsrv_x_noise=1.0, obsrv_y_noise=2.0
+    )
+    localizer.particles = np.array([
+        [2.0, 0.0],
+        [0.0, 2.0],
+        [0.0, 0.0],
+        [0.0, 0.0],
+    ])
+    localizer.weights = np.array([0.5, 0.5])
+    obsrv_z = np.array([[0.0], [0.0]])
+
+    localizer._compute_weights(obsrv_z)
+
+    expected_0 = np.exp(-2.0) / (np.exp(-2.0) + np.exp(-0.5))
+    expected_1 = np.exp(-0.5) / (np.exp(-2.0) + np.exp(-0.5))
+    assert localizer.weights == pytest.approx([expected_0, expected_1])
+
+
+def test_estimate_state_averages_yaw_as_direction():
+    localizer = ParticleFilterLocalizer(
+        num_particles=2, obsrv_x_noise=1.0, obsrv_y_noise=2.0
+    )
+    localizer.particles = np.array([
+        [1.0, 3.0],
+        [0.0, 0.0],
+        [3.0, -3.0],
+        [2.0, 4.0],
+    ])
+    localizer.weights = np.array([0.5, 0.5])
+
+    est = localizer._estimate_state()
+
+    assert est[0, 0] == pytest.approx(2.0)
+    assert est[1, 0] == pytest.approx(0.0)
+    assert abs(est[2, 0]) == pytest.approx(np.pi)
+    assert est[3, 0] == pytest.approx(3.0)
+
+
+def test_predict_without_noise():
+    localizer = ParticleFilterLocalizer(num_particles=2, accel_noise=0.0, yaw_rate_noise=0.0)
+    localizer.particles = np.array([
+        [0.0 , 1.0],
+        [0.0 , 1.0],
+        [0.0 , np.pi/2],
+        [2.0 ,2.0],
+    ])
+
+    localizer._predict_particles(np.array([[1.0], [0.5]]), 1.0)
+
+    expected = np.array([
+        [2.5 ,1.0],
+        [0 ,3.5],
+        [0.5  ,np.pi/2 + 0.5],
+        [3.0 ,3.0],
+    ])
+
+    assert localizer.particles == pytest.approx(expected)
+
+def test_predict_with_noise():
+    np.random.seed(0)
+    localizer = ParticleFilterLocalizer(num_particles=1000, accel_noise=0.5, yaw_rate_noise=10.0)
+    localizer.particles = np.zeros((4, 1000))
+    localizer._predict_particles(np.zeros((2, 1)), 1.0)
+
+    assert np.std(localizer.particles[3]) == pytest.approx(0.5 ,rel=0.1)
+    assert np.std(localizer.particles[2]) == pytest.approx(np.deg2rad(10.0), rel=0.1)

@@ -215,8 +215,8 @@ class PsoPathPlanner:
     # -- Coordinate helpers ------------------------------------------------
 
     def _world_to_grid(self, pt):
-        gx = int((pt[0] - self.x_range[0]) / self.resolution)
-        gy = int((pt[1] - self.y_range[0]) / self.resolution)
+        gx = int(np.floor((pt[0] - self.x_range[0]) / self.resolution))
+        gy = int(np.floor((pt[1] - self.y_range[0]) / self.resolution))
         return gx, gy
 
     def _is_free(self, pt):

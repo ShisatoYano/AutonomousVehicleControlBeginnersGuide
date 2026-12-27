@@ -68,10 +68,11 @@ def main():
                               seed=0)
 
     # create vehicle instance driving along the wall
+    detector = RansacLineDetector(fitter)
     spec = VehicleSpecification(area_size_m=20.0) # spec instance
     lidar = OmniDirectionalLidar(obst_list, SensorParameters(lon_m=spec.wheel_base_m/2)) # lidar instance
     vehicle = FourWheelsVehicle(State(speed_mps=1.5, color=spec.color), spec,
-                                sensors=Sensors(lidar=lidar), detector=RansacLineDetector(fitter),
+                                sensors=Sensors(lidar=lidar), detector=detector,
                                 show_zoom=False)
     vis.add_object(vehicle)
 
@@ -80,6 +81,8 @@ def main():
 
     # show plot figure
     vis.draw()
+
+    return detector, obst_list
 
 
 # execute main process

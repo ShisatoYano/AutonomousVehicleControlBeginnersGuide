@@ -20,8 +20,9 @@ jobs:
       # Retry_MacOS_CI.yml reruns the jobs that still get none.
       max-parallel: 2
       matrix:
+        # Only the oldest and the two newest supported versions, since macOS runners are short of capacity.
         # See "Supported Python versions" in HOWTOCONTRIBUTE.md.
-        python-version: ['3.11', '3.12', '3.13', '3.14', '3.15']
+        python-version: ['3.11', '3.14', '3.15']
     name: Python ${{ matrix.python-version }} CI
     steps:
       - uses: actions/checkout@v7

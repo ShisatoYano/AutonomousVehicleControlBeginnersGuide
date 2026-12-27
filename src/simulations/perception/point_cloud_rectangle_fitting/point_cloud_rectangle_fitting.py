@@ -76,6 +76,8 @@ def main():
     # show plot figure
     vis.draw()
 
+    return detector, lidar, obst_list
+
 
 # execute main process
 if __name__ == "__main__":

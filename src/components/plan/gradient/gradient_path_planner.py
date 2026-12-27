@@ -61,8 +61,8 @@ class GradientPathPlanner:
 
     def _world_to_grid(self, x, y):
         """World (x,y) metres -> grid (col, row) indices. None if out of bounds."""
-        col_idx = int((x - self.origin[0]) / self.resolution)
-        row_idx = int((y - self.origin[1]) / self.resolution)
+        col_idx = int(np.floor((x - self.origin[0]) / self.resolution))
+        row_idx = int(np.floor((y - self.origin[1]) / self.resolution))
 
         if 0 <= col_idx < self.width and 0 <= row_idx < self.height:
             return (col_idx, row_idx)

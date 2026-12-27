@@ -83,6 +83,27 @@ def _path_cost(path: list[tuple[int, int]]) -> float:
     )
 
 
+@pytest.mark.parametrize("start", [(-0.5, 0.5), (0.5, -0.5), (4.5, 0.5), (0.5, 4.5)])
+def test_out_of_bounds_start_raises_value_error(
+        tmp_path: Path, start: tuple[float, float]) -> None:
+    map_file = tmp_path / "map.json"
+    map_file.write_text(json.dumps([[0, 0, 0, 0]] * 4), encoding="utf-8")
+
+    with pytest.raises(ValueError):
+        DStarPathPlanner(start, (3.5, 3.5), str(map_file),
+                         MinMax(0, 4), MinMax(0, 4))
+
+
+def test_start_inside_map_maps_to_first_cell(tmp_path: Path) -> None:
+    map_file = tmp_path / "map.json"
+    map_file.write_text(json.dumps([[0, 0, 0, 0]] * 4), encoding="utf-8")
+
+    planner = DStarPathPlanner((0.5, 0.5), (3.5, 3.5), str(map_file),
+                               MinMax(0, 4), MinMax(0, 4))
+
+    assert planner.start_idx == (0, 0)
+
+
 def test_initial_search_returns_expected_issue_path(tmp_path: Path) -> None:
     planner = _make_planner(tmp_path, ISSUE_GRID)
 

@@ -79,3 +79,42 @@ def test_heading_score_uses_the_end_of_the_trajectory():
     dwa.goal_xy = np.array([end_x + 10.0 * np.cos(end_yaw), end_y + 10.0 * np.sin(end_yaw)])
 
     assert dwa._heading_score(turning) == pytest.approx(1.0)
+
+
+def test_predict_trajectory_straight_moves_along_x_at_constant_speed():
+    dwa = _controller()
+
+    traj = dwa._predict_trajectory(1.0, 2.0, 0.0, 2.0, 0.0)
+
+    assert traj.shape == (31, 3)  # the start and 30 steps of 0.1 s
+    assert traj[-1] == pytest.approx([7.0, 2.0, 0.0])  # 2 m/s for 3 s
+
+
+def test_predict_trajectory_turning_updates_yaw_before_moving():
+    dwa = _controller()
+
+    traj = dwa._predict_trajectory(0.0, 0.0, 0.0, 2.0, 0.5)
+
+    assert traj[1] == pytest.approx([0.2 * np.cos(0.05), 0.2 * np.sin(0.05), 0.05])
+    assert traj[-1][2] == pytest.approx(1.5)  # 0.5 rad/s for 3 s
+
+
+def test_update_from_rest_accelerates_straight_toward_goal():
+    dwa = _controller()
+
+    dwa.update(State(x_m=0.0, y_m=0.0, yaw_rad=0.0, speed_mps=0.0), 0.1)
+
+    assert dwa.get_target_accel_mps2() == pytest.approx(2.0)  # (0.2 - 0) / 0.1
+    assert dwa.get_target_yaw_rate_rps() == pytest.approx(0.0, abs=1e-9)
+
+
+def test_update_at_goal_brakes_and_clears_best_trajectory():
+    dwa = _controller()
+    dwa.update(State(x_m=0.0, y_m=0.0, yaw_rad=0.0, speed_mps=0.0), 0.1)
+    assert dwa.best_trajectory is not None  # a normal update stores a trajectory
+
+    dwa.update(State(x_m=9.5, y_m=0.0, yaw_rad=0.0, speed_mps=3.0), 0.1)
+
+    assert dwa.get_target_accel_mps2() == pytest.approx(-30.0)  # (0 - 3) / 0.1
+    assert dwa.get_target_yaw_rate_rps() == pytest.approx(0.0)
+    assert dwa.best_trajectory is None
