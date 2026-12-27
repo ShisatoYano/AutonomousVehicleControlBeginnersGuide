@@ -44,12 +44,17 @@ DYNAMIC_HALF_HEIGHT = 5.0  # [m]
 KEY_TOLERANCE = 1e-9
 
 
-def obstacle_cells(planner: DStarPathPlanner, center_x: float,
-                   center_y: float) -> list[tuple[int, int]]:
-    """Return the dynamic-obstacle cells as (row, column), matching the simulation."""
+def obstacle_cells(planner: DStarPathPlanner, center_x: float, center_y: float,
+                   clearance_m: float) -> list[tuple[int, int]]:
+    """
+    Return the dynamic-obstacle cells as (row, column), matching the simulation.
 
-    half_width = DYNAMIC_HALF_WIDTH + CLEARANCE
-    half_height = DYNAMIC_HALF_HEIGHT + CLEARANCE
+    center_x, center_y: Center of the obstacle [m]
+    clearance_m: Margin added to the half width and the half height [m]
+    """
+
+    half_width = DYNAMIC_HALF_WIDTH + clearance_m
+    half_height = DYNAMIC_HALF_HEIGHT + clearance_m
     cells = []
     for world_x in np.arange(center_x - half_width, center_x + half_width,
                              planner.resolution):
@@ -162,11 +167,12 @@ with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.Stri
     block_column, block_row = initial_path[block_index]
     block_x = planner.x_range[0] + block_column * planner.resolution
     block_y = planner.y_range[0] + block_row * planner.resolution
-    new_obstacle = obstacle_cells(planner, block_x, block_y)
+    new_obstacle = obstacle_cells(planner, block_x, block_y, CLEARANCE)
     vehicle_step = max(1, block_index // 2)
     current_column, current_row = initial_path[vehicle_step]
     current_row_column = (current_row, current_column)
 
+    static_grid = planner.grid.copy()
     planner.update_obstacles(new_obstacle)
     repair_path, out_of_order_pops, largest_key_excess = measured_replan(
         planner, current_row_column
@@ -218,14 +224,21 @@ ZERO_INITIAL_PROCESSED = zero_initial_processed
 ZERO_REPLAN_PROCESSED = zero_replan_processed
 ZERO_NEW_PROCESSED = zero_new_processed
 
+# For drawing only: show the new obstacle's margin like the static ones (0.75).
+drawn_grid = changed_grid.copy()
+rows, columns = zip(*new_obstacle)
+drawn_grid[rows, columns] = np.maximum(static_grid[rows, columns], 0.75)
+rows, columns = zip(*obstacle_cells(planner, block_x, block_y, clearance_m=0.0))
+drawn_grid[rows, columns] = 1.0
+
 fig, axes = plt.subplots(1, 2, figsize=(9.0, 3.9), sharey=True)
 current_column_row = (current_column, current_row)
 draw(
-    axes[0], changed_grid, repair_processed, repair_path, current_column_row,
+    axes[0], drawn_grid, repair_processed, repair_path, current_column_row,
     f"replan(): {REPAIR_PROCESSED} processed, cost {REPAIR_COST:.2f} cells",
 )
 draw(
-    axes[1], changed_grid, new_processed, new_path, current_column_row,
+    axes[1], drawn_grid, new_processed, new_path, current_column_row,
     f"New search: {NEW_PROCESSED} processed, cost {NEW_COST:.2f} cells",
 )
 axes[0].set_ylabel("y [m]")

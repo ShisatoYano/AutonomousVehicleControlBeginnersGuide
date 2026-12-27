@@ -395,7 +395,6 @@ def main():
     block_wy = planner.y_range[0] + block_gy * planner.resolution
 
     dyn_half_w, dyn_half_h = 1.5, 5.0
-    # blocked with the same clearance as the static obstacles
     dyn_cells = _build_obstacle_cells(planner, block_wx, block_wy,
                                       dyn_half_w + occ_grid.clearance,
                                       dyn_half_h + occ_grid.clearance)
