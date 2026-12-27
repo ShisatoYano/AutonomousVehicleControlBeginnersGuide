@@ -1,0 +1,107 @@
+name: Simulation check
+
+# No "paths" filter: a required check which is skipped that way stays pending.
+on:
+  pull_request:
+    # "edited" runs the check again after names were added to the description
+    types: [opened, synchronize, reopened, edited]
+  # A pull request only runs the simulations which load a changed file, so all of them are
+  # compared once a week (Monday)
+  schedule:
+    - cron: '23 2 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # to read the descriptions of the merged pull requests in the weekly comparison
+  pull-requests: read
+
+concurrency:
+  group: simulation-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    # The weekly comparison is of main, and forks don't run it on a schedule
+    if: >-
+      github.event_name == 'pull_request' || (github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      github.repository == 'ShisatoYano/AutonomousVehicleControlBeginnersGuide'))
+    runs-on: ubuntu-latest
+    name: Simulation check
+    timeout-minutes: 90
+
+    steps:
+    # The weekly comparison needs the history of the last two weeks
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 0 }}
+        persist-credentials: false
+
+    # The checkout of a pull_request event is the merge commit, so its first parent is the base.
+    # The weekly base is 15 days old, so that the next run still covers the week of one run
+    # which was dropped or whose failure was left alone
+    - name: Check out the base
+      run: |
+        if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+          base=$(git rev-parse HEAD^1)
+        else
+          base=$(git rev-list -1 --first-parent --before="15 days ago" HEAD)
+        fi
+        git worktree add --detach "$RUNNER_TEMP/base" "$base"
+        echo "BASE_SHA=$base" >> "$GITHUB_ENV"
+
+    - name: Setup python
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.14'
+
+    - name: See whether the simulations have to run
+      if: github.event_name == 'pull_request'
+      id: difference
+      run: |
+        run=$(python check_simulation_changes.py needs-run --base "$RUNNER_TEMP/base" --head .)
+        echo "run=$run" >> "$GITHUB_OUTPUT"
+
+    # The base gets an environment of its own only when the pull request changes the requirements
+    - name: Install dependencies
+      if: steps.difference.outputs.run != 'false'
+      run: |
+        python -m venv "$RUNNER_TEMP/head-env"
+        "$RUNNER_TEMP/head-env/bin/python" -m pip install -r requirements.txt
+        base_env=head-env
+        if ! cmp -s requirements.txt "$RUNNER_TEMP/base/requirements.txt"; then
+          base_env=base-env
+          python -m venv "$RUNNER_TEMP/base-env"
+          "$RUNNER_TEMP/base-env/bin/python" -m pip install -r "$RUNNER_TEMP/base/requirements.txt"
+        fi
+        echo "HEAD_PYTHON=$RUNNER_TEMP/head-env/bin/python" >> "$GITHUB_ENV"
+        echo "BASE_PYTHON=$RUNNER_TEMP/$base_env/bin/python" >> "$GITHUB_ENV"
+
+    # The description is read from the event file, never expanded into the script
+    - name: Compare the simulations
+      if: github.event_name == 'pull_request'
+      run: |
+        python check_simulation_changes.py compare \
+          --base "$RUNNER_TEMP/base" --head . \
+          --base-python "${BASE_PYTHON:-python}" --head-python "${HEAD_PYTHON:-python}" \
+          --event "$GITHUB_EVENT_PATH" --out "$RUNNER_TEMP/simulation-check"
+
+    # The token is only given to this step, which runs the code of main
+    - name: Compare all simulations with the ones of two weeks ago
+      if: github.event_name != 'pull_request'
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        python check_simulation_changes.py compare \
+          --base "$RUNNER_TEMP/base" --head . \
+          --base-python "$BASE_PYTHON" --head-python "$HEAD_PYTHON" \
+          --merged-since "$BASE_SHA" --out "$RUNNER_TEMP/simulation-check"
+
+    - name: Upload the images
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: simulation-check
+        path: ${{ runner.temp }}/simulation-check
+        if-no-files-found: ignore

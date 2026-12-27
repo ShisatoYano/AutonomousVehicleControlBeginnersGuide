@@ -1,0 +1,57 @@
+name: Simulation check comment
+
+# This has a write token, so it never checks out or runs the code of the pull request.
+# The artifact was made by that code and is not trusted.
+on:
+  workflow_run:
+    workflows: [Simulation check]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: write
+  pull-requests: write
+
+# One run at a time for each head branch. The push of the images is retried when runs of
+# different pull requests push at the same time
+concurrency:
+  group: simulation-check-comment-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  comment:
+    # "failure" is wanted too: it is how the check ends when a changed simulation isn't named
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      (github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure')
+    runs-on: ubuntu-latest
+    name: Comment the images
+    timeout-minutes: 10
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Setup python
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.14'
+
+    # Extracted outside the checkout. There is no artifact when the check ended before the comparison
+    - name: Download the images
+      continue-on-error: true
+      uses: actions/download-artifact@v8
+      with:
+        name: simulation-check
+        path: ${{ runner.temp }}/simulation-check
+        run-id: ${{ github.event.workflow_run.id }}
+        github-token: ${{ github.token }}
+
+    - name: Comment on the pull request
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        # The branch name is untrusted text, so it is passed as a variable
+        HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+        HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+      run: python check_simulation_changes.py comment --artifact "$RUNNER_TEMP/simulation-check"
