@@ -49,13 +49,14 @@ from pure_pursuit_controller import PurePursuitController
 show_plot = True
 
 # the moving obstacle crosses the course ahead of the vehicle, at 0.8 m/s toward +y
-MOVING_OBSTACLE_START_XY_M = (30.0, -8.0)
+MOVING_OBSTACLE_START_XY_M = (30.0, -4.0)
 MOVING_OBSTACLE_SPEED_MPS = 0.8
 
 
 def run(mapper_name: str, gif_name: str) -> BinaryGridMapper | LogOddsGridMapper:
     """
-    Function to run the scene of binary_grid_map_construction plus one moving obstacle
+    Function to run the scene of binary_grid_map_construction plus one moving obstacle.
+    The static obstacle at x=30 is farther up than there, out of the moving obstacle's way
     mapper_name: "binary" for BinaryGridMapper, "log_odds" for LogOddsGridMapper
     gif_name: GIF file's name, saved with --save-gif
     Return: The mapper object, with the map built during the run
@@ -71,13 +72,14 @@ def run(mapper_name: str, gif_name: str) -> BinaryGridMapper | LogOddsGridMapper
                                20)
     vis.add_object(course)
 
-    # create obstacle instances: the static ones of binary_grid_map_construction, and one moving
+    # create obstacle instances: the static ones of binary_grid_map_construction
+    # (with the one at x=30 moved from y=15 to y=21), and one moving
     obst_list = ObstacleList()
     obst_list.add_obstacle(Obstacle(State(x_m=10.0, y_m=15.0), length_m=10, width_m=8))
     obst_list.add_obstacle(Obstacle(State(x_m=40.0, y_m=0.0), length_m=2, width_m=10))
     obst_list.add_obstacle(Obstacle(State(x_m=10.0, y_m=-10.0, yaw_rad=np.deg2rad(45)), length_m=5, width_m=5))
-    obst_list.add_obstacle(Obstacle(State(x_m=30.0, y_m=15.0, yaw_rad=np.deg2rad(10)), length_m=5, width_m=2))
-    obst_list.add_obstacle(Obstacle(State(x_m=50.0, y_m=15.0, yaw_rad=np.deg2rad(15)), length_m=5, width_m=2))
+    obst_list.add_obstacle(Obstacle(State(x_m=30.0, y_m=21.0, yaw_rad=np.deg2rad(10)), length_m=5, width_m=2))
+    obst_list.add_obstacle(Obstacle(State(x_m=50.0, y_m=15.0, yaw_rad=np.deg2rad(-78)), length_m=5, width_m=2))
     obst_list.add_obstacle(Obstacle(State(x_m=25.0, y_m=0.0), length_m=2, width_m=2))
     obst_list.add_obstacle(Obstacle(State(x_m=35.0, y_m=-15.0), length_m=7, width_m=2))
     obst_list.add_obstacle(Obstacle(State(x_m=MOVING_OBSTACLE_START_XY_M[0], y_m=MOVING_OBSTACLE_START_XY_M[1],
