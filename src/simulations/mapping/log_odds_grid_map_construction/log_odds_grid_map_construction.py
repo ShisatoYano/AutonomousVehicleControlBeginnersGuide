@@ -55,7 +55,7 @@ MOVING_OBSTACLE_SPEED_MPS = 1.25
 
 def run(mapper_name: str, gif_name: str) -> BinaryGridMapper | LogOddsGridMapper:
     """
-    Function to run the scene of binary_grid_map_construction plus one moving obstacle
+    Function to run the scene with one moving obstacle among static ones
     mapper_name: "binary" for BinaryGridMapper, "log_odds" for LogOddsGridMapper
     gif_name: GIF file's name, saved with --save-gif
     Return: The mapper object, with the map built during the run
