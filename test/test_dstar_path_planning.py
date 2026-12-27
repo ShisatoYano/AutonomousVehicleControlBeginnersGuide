@@ -10,6 +10,7 @@ import json
 import math
 from pathlib import Path
 import sys
+import numpy as np
 import pytest
 
 sys.path.append(str(Path(__file__).absolute().parent) + "/../src/simulations/path_planning/dstar_path_planning")
@@ -151,3 +152,46 @@ def test_simulation(tmp_path):
 
     assert (tmp_path / "map.json").exists()
     assert (tmp_path / "path.json").exists()
+
+
+def test_vehicle_does_not_overlap_new_obstacle(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    obstacles = []
+    poses = []
+
+    class RecordedObstacle(dstar_path_planning.Obstacle):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            obstacles.append(self)
+
+    original_update = dstar_path_planning.FourWheelsVehicle.update
+
+    def recorded_update(vehicle, time_s: float) -> None:
+        original_update(vehicle, time_s)
+        state = vehicle.state
+        poses.append((vehicle.spec, state.get_x_m(), state.get_y_m(), state.get_yaw_rad()))
+
+    monkeypatch.setattr(dstar_path_planning, "Obstacle", RecordedObstacle)
+    monkeypatch.setattr(dstar_path_planning.FourWheelsVehicle, "update", recorded_update)
+    monkeypatch.setattr(dstar_path_planning, "show_plot", False)
+    monkeypatch.setattr(dstar_path_planning, "output_dir", str(tmp_path))
+
+    dstar_path_planning.main()
+
+    # the obstacle on the initial path is created after the two static ones
+    new_obstacle = obstacles[-1]
+    center_x_m, center_y_m = new_obstacle.state.get_x_m(), new_obstacle.state.get_y_m()
+    assert max(x_m for _, x_m, _, _ in poses) > center_x_m + new_obstacle.length_m
+
+    ratio = np.linspace(0, 1, 100)[:, None]
+    for spec, x_m, y_m, yaw_rad in poses:
+        corners = np.array([[spec.f_edge_m, spec.width_m], [-spec.r_edge_m, spec.width_m],
+                            [-spec.r_edge_m, -spec.width_m], [spec.f_edge_m, -spec.width_m]])
+        outline = np.vstack([start + ratio * (end - start)
+                             for start, end in zip(corners, np.roll(corners, -1, axis=0))])
+        rotation = np.array([[np.cos(yaw_rad), -np.sin(yaw_rad)],
+                             [np.sin(yaw_rad), np.cos(yaw_rad)]])
+        outline = outline @ rotation.T + [x_m, y_m]
+        inside = ((np.abs(outline[:, 0] - center_x_m) < new_obstacle.length_m)
+                  & (np.abs(outline[:, 1] - center_y_m) < new_obstacle.width_m))
+        assert not inside.any(), f"vehicle at ({x_m:.1f}, {y_m:.1f}) overlaps the new obstacle"

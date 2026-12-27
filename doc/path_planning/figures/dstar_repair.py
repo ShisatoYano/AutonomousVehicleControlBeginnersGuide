@@ -36,7 +36,7 @@ from state import State
 # The map, start, goal and new obstacle of dstar_path_planning.py
 X_LIM, Y_LIM = MinMax(-5, 55), MinMax(-20, 25)
 RESOLUTION = 0.5  # size of a cell [m]
-CLEARANCE = 1.5  # margin added around the static obstacles [m]
+CLEARANCE = 1.5  # margin added around the static and new obstacles [m]
 START, GOAL = (0, 0), (50, -10)  # [m]
 DYNAMIC_HALF_WIDTH = 1.5  # [m]
 DYNAMIC_HALF_HEIGHT = 5.0  # [m]
@@ -48,11 +48,13 @@ def obstacle_cells(planner: DStarPathPlanner, center_x: float,
                    center_y: float) -> list[tuple[int, int]]:
     """Return the dynamic-obstacle cells as (row, column), matching the simulation."""
 
+    half_width = DYNAMIC_HALF_WIDTH + CLEARANCE
+    half_height = DYNAMIC_HALF_HEIGHT + CLEARANCE
     cells = []
-    for world_x in np.arange(center_x - DYNAMIC_HALF_WIDTH,
-                             center_x + DYNAMIC_HALF_WIDTH, planner.resolution):
-        for world_y in np.arange(center_y - DYNAMIC_HALF_HEIGHT,
-                                 center_y + DYNAMIC_HALF_HEIGHT, planner.resolution):
+    for world_x in np.arange(center_x - half_width, center_x + half_width,
+                             planner.resolution):
+        for world_y in np.arange(center_y - half_height, center_y + half_height,
+                                 planner.resolution):
             row = int((world_y - planner.y_range[0]) / planner.resolution)
             column = int((world_x - planner.x_range[0]) / planner.resolution)
             if 0 <= row < planner.rows and 0 <= column < planner.cols:

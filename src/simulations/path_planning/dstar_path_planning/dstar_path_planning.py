@@ -395,14 +395,21 @@ def main():
     block_wy = planner.y_range[0] + block_gy * planner.resolution
 
     dyn_half_w, dyn_half_h = 1.5, 5.0
+    # blocked with the same clearance as the static obstacles
     dyn_cells = _build_obstacle_cells(planner, block_wx, block_wy,
-                                      dyn_half_w, dyn_half_h)
+                                      dyn_half_w + occ_grid.clearance,
+                                      dyn_half_h + occ_grid.clearance)
 
     robot_step_at_detection = max(1, block_idx // 2)
 
     # ---- inject & replan ----
     planner.update_obstacles(dyn_cells)
     grid_after_obstacle = planner.grid.copy()
+    # colour the new obstacle like the static ones: grey clearance, black body
+    grid_after_obstacle[grid_after_obstacle != grid_before_obstacle] = _V_CLEARANCE
+    for row, col in _build_obstacle_cells(planner, block_wx, block_wy,
+                                          dyn_half_w, dyn_half_h):
+        grid_after_obstacle[row, col] = _V_OBSTACLE
 
     current_grid_idx = (initial_path[robot_step_at_detection][1],
                         initial_path[robot_step_at_detection][0])
