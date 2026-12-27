@@ -66,7 +66,7 @@ class StanleyController:
         """
 
         self.SPEED_PROPORTIONAL_GAIN = 1.0
-        self.CONTROL_GAIN = 0.5
+        self.CONTROL_GAIN = 0.55
         self.WHEEL_BASE_M = spec.wheel_base_m
         self.MAX_STEER_RAD = 1.4
 
