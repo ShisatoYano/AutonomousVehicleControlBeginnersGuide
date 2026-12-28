@@ -14,7 +14,7 @@ class CostGridMapper:
 
     def __init__(self, width_m=60.0, height_m=60.0, resolution_m=1.0,
                  center_x_m=0.0, center_y_m=0.0, sensor_params=None,
-                 max_cost=100.0, obstacle_cost=50.0, free_cost=0.0):
+                 max_cost=100.0, free_cost=0.0):
         """
         Constructor
         width_m: Width size of map[m]
@@ -24,12 +24,11 @@ class CostGridMapper:
         center_y_m: Center y position of map[m]
         sensor_params: Parameters object of sensor
         max_cost: Maximum cost value
-        obstacle_cost: Cost value for obstacles
-        free_cost: Cost value for free space
+        free_cost: Cost value for free space, every cell starts at this value
         """
 
         self.map = CostMap(width_m, height_m, resolution_m, center_x_m, center_y_m,
-                          max_cost, obstacle_cost, free_cost)
+                          max_cost, free_cost)
         self.params = sensor_params
 
     def update(self, point_cloud, state, cost_increment=1.0):
