@@ -6,6 +6,8 @@ Author: Erwin Lejeune
 This module implements the Bidirectional A* algorithm for path planning.
 Bidirectional A* runs two A* searches simultaneously - one from start to goal
 and one from goal to start. When the two searches meet, the paths are combined.
+The searches go on after the first meeting and keep the cheapest path, until
+no cheaper path can be found (see search()).
 This approach can be more efficient than standard A* in many cases.
 """
 
@@ -100,6 +102,18 @@ class AStarBidirectionalPathPlanner:
     def heuristic(self, a, b):
         """
         Calculate Manhattan distance heuristic.
+
+            h(a, b) = |a_x - b_x| + |a_y - b_y|
+
+        and this method returns weight * h(a, b).
+
+        The search moves to the 8 neighbor cells, and a diagonal move costs
+        sqrt(2) (see get_cost()). So the Manhattan distance overestimates the
+        remaining cost: on a pure diagonal it is 2 per cell, against sqrt(2).
+        With weight = 1 the heuristic is therefore not admissible, and the
+        path is not always the shortest. A larger weight expands fewer cells
+        but may return a longer path. With weight = 0 there is no heuristic,
+        and the search returns the shortest path (see search()).
         Args:
             a: (x, y) tuple for first position.
             b: (x, y) tuple for second position.
@@ -154,7 +168,27 @@ class AStarBidirectionalPathPlanner:
     def search(self):
         """
         Bidirectional A* algorithm to find a path from start to goal.
-        Runs two A* searches simultaneously and combines paths when they meet.
+
+        A forward search from the start and a backward search from the goal
+        expand one cell each in turn. When a cell has a cost from both
+        searches, the path through it is a candidate, with the cost
+        mu = forward cost + backward cost. The first candidate is not always
+        the shortest path, so the searches go on, keep the cheapest candidate,
+        and stop when no cheaper path can be found any more:
+
+        - weight = 0: each priority is the cost from one end. A path that is
+          not found yet passes through a cell in each open list, so it costs
+          at least the sum of the two smallest priorities. The search stops
+          when this sum is at least mu (the bidirectional Dijkstra rule), and
+          the path is the shortest.
+        - weight > 0: a priority also includes the heuristic, so the sum
+          above is no longer a lower bound. The search stops when the
+          smallest priority in either open list is at least mu. This gives
+          the shortest path only if the heuristic is consistent: it never
+          overestimates the cost to the target, and it changes by at most the
+          move cost between neighbor cells. The Manhattan heuristic of this
+          class is not consistent with diagonal moves (see heuristic()), so
+          with weight > 0 the path can be longer than the shortest.
         """
         start_idx = (int((self.start[0] - self.x_range[0]) / self.resolution),
                      int((self.start[1] - self.y_range[0]) / self.resolution))
@@ -163,120 +197,114 @@ class AStarBidirectionalPathPlanner:
 
         print(f"Start: {start_idx}, Goal: {goal_idx}")
 
-        # Forward search: from start to goal
-        forward_open = []
-        forward_came_from = {}
-        forward_cost_so_far = {start_idx: 0}
-        forward_closed = set()
-        h0_forward = self.heuristic(start_idx, goal_idx)
-        heapq.heappush(forward_open, (h0_forward, start_idx))
+        forward = self.create_search(start_idx, goal_idx)
+        backward = self.create_search(goal_idx, start_idx)
 
-        # Backward search: from goal to start
-        backward_open = []
-        backward_came_from = {}
-        backward_cost_so_far = {goal_idx: 0}
-        backward_closed = set()
-        h0_backward = self.heuristic(goal_idx, start_idx)
-        heapq.heappush(backward_open, (h0_backward, goal_idx))
+        # cost mu of the cheapest path found so far, through the meeting point
+        self.best_cost = 0.0 if start_idx == goal_idx else np.inf
+        self.meeting_point = start_idx if start_idx == goal_idx else None
 
         # Alternate between forward and backward searches
-        while forward_open and backward_open:
-            # Forward search step
-            if forward_open:
-                _, forward_current = heapq.heappop(forward_open)
-                
-                if forward_current in forward_closed:
-                    continue
-                    
-                forward_closed.add(forward_current)
-                self.explored_nodes.append(forward_current)
+        current, other = forward, backward
+        while True:
+            self.remove_closed_from_top(forward)
+            self.remove_closed_from_top(backward)
+            # An empty open list means that its search has reached every cell it can
+            if not forward["open"] or not backward["open"]:
+                break
+            if self.lower_bound_of_new_paths(forward, backward) >= self.best_cost:
+                break
 
-                # Check if forward search reached a node in backward closed set
-                if forward_current in backward_closed:
-                    print(f"Paths met at: {forward_current}")
-                    self.meeting_point = forward_current
-                    self.path = self.combine_paths(
-                        forward_came_from, backward_came_from,
-                        start_idx, goal_idx, forward_current
-                    )
-                    sparse_path = self.make_sparse_path(self.path)
-                    self.save_path(sparse_path, self.path_filename)
-                    return
+            self.expand(current, other)
+            current, other = other, current
 
-                # Expand forward search
-                for neighbor in self.get_neighbors(forward_current):
-                    if neighbor in forward_closed:
-                        continue
-                    
-                    new_cost = forward_cost_so_far[forward_current] + self.get_cost(forward_current, neighbor)
-                    
-                    if neighbor not in forward_cost_so_far or new_cost < forward_cost_so_far[neighbor]:
-                        forward_cost_so_far[neighbor] = new_cost
-                        priority = new_cost + self.heuristic(neighbor, goal_idx)
-                        heapq.heappush(forward_open, (priority, neighbor))
-                        forward_came_from[neighbor] = forward_current
+        if self.meeting_point is None:
+            print("Goal not found. No path exists.")
+            return []
 
-                        # Check if this neighbor is in backward closed set
-                        if neighbor in backward_closed:
-                            print(f"Paths met at: {neighbor}")
-                            self.meeting_point = neighbor
-                            self.path = self.combine_paths(
-                                forward_came_from, backward_came_from,
-                                start_idx, goal_idx, neighbor
-                            )
-                            sparse_path = self.make_sparse_path(self.path)
-                            self.save_path(sparse_path, self.path_filename)
-                            return
+        print(f"Paths met at: {self.meeting_point}")
+        self.path = self.combine_paths(
+            forward["came_from"], backward["came_from"],
+            start_idx, goal_idx, self.meeting_point
+        )
+        sparse_path = self.make_sparse_path(self.path)
+        self.save_path(sparse_path, self.path_filename)
 
-            # Backward search step
-            if backward_open:
-                _, backward_current = heapq.heappop(backward_open)
-                
-                if backward_current in backward_closed:
-                    continue
-                    
-                backward_closed.add(backward_current)
-                self.explored_nodes.append(backward_current)
+    def create_search(self, root: tuple[int, int], target: tuple[int, int]) -> dict:
+        """
+        Create the data of one of the two searches.
+        Args:
+            root: Cell where this search starts, in grid indices.
+            target: Cell this search heads to, in grid indices.
+        Returns:
+            Dictionary with the open list, the closed set, the cost from root
+            and the parent of each reached cell, and the target.
+        """
+        return {
+            "open": [(self.heuristic(root, target), root)],
+            "closed": set(),
+            "cost_so_far": {root: 0.0},
+            "came_from": {},
+            "target": target,
+        }
 
-                # Check if backward search reached a node in forward closed set
-                if backward_current in forward_closed:
-                    print(f"Paths met at: {backward_current}")
-                    self.meeting_point = backward_current
-                    self.path = self.combine_paths(
-                        forward_came_from, backward_came_from,
-                        start_idx, goal_idx, backward_current
-                    )
-                    sparse_path = self.make_sparse_path(self.path)
-                    self.save_path(sparse_path, self.path_filename)
-                    return
+    def remove_closed_from_top(self, search: dict):
+        """
+        Pop the entries at the top of the open list whose cell is already
+        closed, so that the top entry has the smallest priority of an open cell.
+        Args:
+            search: Data of one search, from create_search().
+        """
+        while search["open"] and search["open"][0][1] in search["closed"]:
+            heapq.heappop(search["open"])
 
-                # Expand backward search
-                for neighbor in self.get_neighbors(backward_current):
-                    if neighbor in backward_closed:
-                        continue
-                    
-                    new_cost = backward_cost_so_far[backward_current] + self.get_cost(backward_current, neighbor)
-                    
-                    if neighbor not in backward_cost_so_far or new_cost < backward_cost_so_far[neighbor]:
-                        backward_cost_so_far[neighbor] = new_cost
-                        priority = new_cost + self.heuristic(neighbor, start_idx)
-                        heapq.heappush(backward_open, (priority, neighbor))
-                        backward_came_from[neighbor] = backward_current
+    def lower_bound_of_new_paths(self, forward: dict, backward: dict) -> float:
+        """
+        Smallest cost that a path not found yet can have, from the smallest
+        priorities in the two open lists. See search() for why.
+        Args:
+            forward: Data of the forward search.
+            backward: Data of the backward search.
+        Returns:
+            Lower bound of the cost of a path not found yet.
+        """
+        forward_min = forward["open"][0][0]
+        backward_min = backward["open"][0][0]
+        if self.weight == 0.0:
+            return forward_min + backward_min
+        return max(forward_min, backward_min)
 
-                        # Check if this neighbor is in forward closed set
-                        if neighbor in forward_closed:
-                            print(f"Paths met at: {neighbor}")
-                            self.meeting_point = neighbor
-                            self.path = self.combine_paths(
-                                forward_came_from, backward_came_from,
-                                start_idx, goal_idx, neighbor
-                            )
-                            sparse_path = self.make_sparse_path(self.path)
-                            self.save_path(sparse_path, self.path_filename)
-                            return
+    def expand(self, search: dict, other: dict):
+        """
+        Close the cell with the smallest priority of one search, update the
+        costs of its neighbors, and keep the cheapest path through a cell
+        that the other search has also reached.
+        Args:
+            search: Data of the search to expand.
+            other: Data of the other search.
+        """
+        _, current = heapq.heappop(search["open"])
+        search["closed"].add(current)
+        self.explored_nodes.append(current)
 
-        print("Goal not found. No path exists.")
-        return []
+        for neighbor in self.get_neighbors(current):
+            if neighbor in search["closed"]:
+                continue
+
+            new_cost = search["cost_so_far"][current] + self.get_cost(current, neighbor)
+
+            if neighbor not in search["cost_so_far"] or new_cost < search["cost_so_far"][neighbor]:
+                search["cost_so_far"][neighbor] = new_cost
+                priority = new_cost + self.heuristic(neighbor, search["target"])
+                heapq.heappush(search["open"], (priority, neighbor))
+                search["came_from"][neighbor] = current
+
+                # Path from start to goal through this neighbor
+                if neighbor in other["cost_so_far"]:
+                    path_cost = new_cost + other["cost_so_far"][neighbor]
+                    if path_cost < self.best_cost:
+                        self.best_cost = path_cost
+                        self.meeting_point = neighbor
 
     def combine_paths(self, forward_came_from, backward_came_from, start, goal, meeting_point):
         """
