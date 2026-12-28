@@ -101,6 +101,9 @@ def test_control_gain_matches_gain_from_scipy_solution(speed_mps, time_s):
 class _StraightCourse:
     """Straight x-axis course with zero curvature and a constant target speed."""
 
+    x_array = np.array([0.0, 100.0])
+    y_array = np.array([0.0, 0.0])
+
     def search_nearest_point_index(self, state):
         return 0
 
