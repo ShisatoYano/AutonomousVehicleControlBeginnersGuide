@@ -67,8 +67,6 @@ class AStarHybridPathPlanner:
             R (float): The minimum turning radius of the vehicle, determining maneuverability.
             motion_primitives (list): Set of steering curvatures [left, straight, right] applied 
                 during expansion.
-            yaw_cost_weight (float): Scalar used in the heuristic to penalize heading misalignment 
-                relative to the goal.
             explored_nodes (list): Stores (gx, gy) grid indices visited during the search 
                 for visualization.
             path (list): Stores the final path as (gx, gy) grid indices for rendering.
@@ -95,7 +93,6 @@ class AStarHybridPathPlanner:
         self.path_filename = path_filename
         self.R = 6.0  # Minimum turning radius
         self.motion_primitives = [-1.0/self.R, 0.0, 1.0/self.R]  # Steering angles
-        self.yaw_cost_weight = 0.1  # Weight for yaw difference in heuristic
         
         # Execute search
         self.search()
@@ -136,33 +133,10 @@ class AStarHybridPathPlanner:
                 self.grid[gy, gx] == 0)
 
     def world_to_grid(self, x, y):
-        """Helper to convert world (m) to grid index."""
-        gx = int((x - self.x_min) / self.resolution)
-        gy = int((y - self.y_min) / self.resolution)
+        """Keep out-of-map positions outside the grid, including just below the origin."""
+        gx = math.floor((x - self.x_min) / self.resolution)
+        gy = math.floor((y - self.y_min) / self.resolution)
         return gx, gy
-
-    def heuristic(self, pos, goal):
-        """
-        Calculates the estimated cost-to-go from the current state to the goal.
-
-        This heuristic combines the 2D Euclidean distance with an angular penalty 
-        to guide the Hybrid A* search. By penalizing yaw differences, the planner 
-        encourages paths that align with the target heading as the vehicle 
-        approaches the goal.
-
-        Args:
-            pos (tuple): The current state (x, y, yaw) of the vehicle.
-            goal (tuple): The target state (x, y, yaw) to reach.
-
-        Returns:
-            float: The weighted total estimated cost, incorporating both 
-                spatial and orientation errors.
-        """
-        dist = self._euclidean(pos[:2], goal[:2])
-        # Add a weighted penalty for being at the wrong angle using the atan2(sin, cos) 
-        # method to find the shortest angular distance.
-        yaw_diff = abs(math.atan2(math.sin(pos[2]-goal[2]), math.cos(pos[2]-goal[2])))
-        return self.weight * (dist + self.yaw_cost_weight * yaw_diff)
 
     def _euclidean(self, a: Tuple[float, float], b: Tuple[float, float]) -> float:
         """ 
@@ -180,24 +154,6 @@ class AStarHybridPathPlanner:
         Ensures that 3.15 radians becomes -3.13 radians.
         """
         return (theta + math.pi) % (2 * math.pi) - math.pi
-
-    def world_to_grid_safe(self, x: float, y: float) -> Tuple[int, int]:
-        """
-        Translates continuous World Coordinates (meters) to Discrete Grid Indices.
-        
-        Args:
-            x, y: Continuous position in the world map.
-        Returns:
-            gx, gy: Clamped integer indices for array access.
-        """
-        # Use x_min and y_min established in __init__
-        gx = int((x - self.x_min) / self.resolution)
-        gy = int((y - self.y_min) / self.resolution)
-        
-        # Prevent "Index Out of Range" during animation
-        gx = max(0, min(gx, self.grid.shape[1] - 1))
-        gy = max(0, min(gy, self.grid.shape[0] - 1))
-        return gx, gy
 
     def search(self):
         """
@@ -231,6 +187,10 @@ class AStarHybridPathPlanner:
             self.path_filename (str): Saves the full 3D world path (x, y, yaw) 
                 to a JSON file.
         """
+        for pose in (self.start, self.goal):
+            if not self.is_valid(*self.world_to_grid(*pose[:2])):
+                return
+
         open_list = []
         # Priority queue stores: (f_score, (x, y, yaw))
         # Use slicing [:2] to pass only (x, y) to Euclidean function
@@ -240,7 +200,8 @@ class AStarHybridPathPlanner:
         came_from = {}
         cost_so_far = {self.start: 0.0}
         closed_set = set()
-        yaw_res = np.radians(10.0)
+        yaw_bins = 36  # One bin every 10 degrees.
+        yaw_res = math.tau / yaw_bins
         dist_tolerance = self.resolution * 1.5
         yaw_tolerance = np.radians(30.0)
 
@@ -248,8 +209,10 @@ class AStarHybridPathPlanner:
             _, current = heapq.heappop(open_list)
             
             # 1. Get grid indices and discretize for closed set
-            pgx, pgy = self.world_to_grid_safe(current[0], current[1])
-            discrete_state = (pgx, pgy, int(current[2] / yaw_res))
+            pgx, pgy = self.world_to_grid(current[0], current[1])
+            # Headings separated by a full turn represent the same state.
+            heading_bin = round(current[2] / yaw_res) % yaw_bins
+            discrete_state = (pgx, pgy, heading_bin)
             
             if discrete_state in closed_set:
                 continue
@@ -265,7 +228,7 @@ class AStarHybridPathPlanner:
             if dist_error < dist_tolerance and yaw_error < yaw_tolerance:
                 print(f"Goal Reached! Pos Error: {dist_error:.2f}, Yaw Error: {math.degrees(yaw_error):.2f}")
                 world_path = self.reconstruct_path(came_from, self.start, current)
-                self.path = [self.world_to_grid_safe(p[0], p[1]) for p in world_path]
+                self.path = [self.world_to_grid(p[0], p[1]) for p in world_path]
                 self.save_path(world_path, self.path_filename)
                 return
 
@@ -278,7 +241,7 @@ class AStarHybridPathPlanner:
                 next_x = current[0] + math.cos(next_yaw) * L
                 next_y = current[1] + math.sin(next_yaw) * L
 
-                ngx, ngy = self.world_to_grid_safe(next_x, next_y)
+                ngx, ngy = self.world_to_grid(next_x, next_y)
                 
                 if self.is_valid(ngx, ngy):
                     neighbor = (next_x, next_y, next_yaw)
